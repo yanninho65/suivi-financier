@@ -480,7 +480,7 @@ details.card[open] summary::after{transform:rotate(45deg);}
 <script>
 /* Numéro de version : date/heure de production de ce fichier, au format "v AAAA.MM.JJ.HH.MM".
    À mettre à jour à chaque livraison du fichier (affiché sous le titre, cf. buildShell). */
-const APP_VERSION = "v 2026.10.01.16.25";
+const APP_VERSION = "v 2026.10.07.15.10";
 /* ============================================================
    SUIVI FINANCIER — logique application
    ============================================================ */
@@ -777,6 +777,28 @@ function setDateColumnFormat(ws, colIndex, startRow, rowCount){
   }
 }
 
+/* Mois au format court AA-MM dans les feuilles Excel de paramètres (Budget, Budget_Salaires,
+   Revenus_Montants) — en interne, les clés de mois restent toujours AAAA-MM. Toute autre valeur (ex. clé
+   d'année "AAAA" des Revenus) est laissée telle quelle. */
+function ymToShort(ym){
+  const m = /^(\d{4})-(\d{2})$/.exec(String(ym==null?"":ym).trim());
+  return m ? m[1].slice(2)+"-"+m[2] : ym;
+}
+// Lecture : "AA-MM" → "20AA-MM" ; "AAAA-MM" accepté tel quel ; toute autre valeur rendue telle quelle (trim).
+function ymFromShort(v){
+  const s = String(v==null?"":v).trim();
+  const m = /^(\d{2})-(\d{1,2})$/.exec(s);
+  if(m) return "20"+m[1]+"-"+pad2(m[2]);
+  return s;
+}
+// Force le format Texte (@) sur une colonne : sans cela, Excel convertit à la saisie un "26-06" en date.
+function setTextColumnFormat(ws, colIndex, startRow, rowCount){
+  for(let r=startRow; r<startRow+rowCount; r++){
+    const cell = ws[XLSX.utils.encode_cell({r, c: colIndex})];
+    if(cell){ cell.t = "s"; cell.v = String(cell.v); cell.z = "@"; }
+  }
+}
+
 /* ---------------- Liste cochable hiérarchique (groupe de groupe -> éléments) ----------------
    Rendu et comportement uniques des filtres Groupe/Personne de la feuille de filtre Transactions (§4), du
    filtre Groupe de l'onglet Santé (§6.6) et du filtre Groupe de l'onglet Revenus (§6.7.5).
@@ -868,7 +890,7 @@ window.__SF_UTILS = {ICONS,normalize,escHtml,fmtMoney,fmtMoneySigned,MONTHS_FR,M
   fmtDateLong,fmtDateShort,fmtMonthYear,debounce,uid,parseDateValue,computeTransform,normType,baseGroupe,baseRemarque,
   decimalsToggleBtnHtml,toggleMoneyDecimals,hideZeroAccountsBtnHtml,toggleHideZeroAccounts,isZeroBalance,enableDragScroll,
   alignToCanon,transactionFieldCanon,valueListCanon,XLSX_MISSING_MSG,xlsxAvailable,
-  capitalize,fmtMonthYearCap,fmtWholeSigned,signClass,isoToDateObj,setDateColumnFormat,hierarchyCheckListHtml,wireHierarchyCheckList};
+  capitalize,fmtMonthYearCap,fmtWholeSigned,signClass,isoToDateObj,setDateColumnFormat,ymToShort,ymFromShort,setTextColumnFormat,hierarchyCheckListHtml,wireHierarchyCheckList};
 })();
 (function(){
 "use strict";
@@ -1420,7 +1442,7 @@ function parseParametresSheet(wb){
         const catRaw = norm["categorie"] ? String(norm["categorie"]).trim() : "";
         const catAligned = catRaw ? alignToCanon(catRaw, groupScopedCatCanon(groupeAligned)) : "";
         budgetAdjustments.push({
-          month: String(month).trim(), groupe: groupeAligned,
+          month: U.ymFromShort(month), groupe: groupeAligned,
           categorie: catAligned,
           montant: Number(String(montant).replace(",",".")) || 0,
           remarque: norm["remarque"]?String(norm["remarque"]).trim():"",
@@ -1445,7 +1467,7 @@ function parseParametresSheet(wb){
       const femmeRaw = norm["ma femme"];
       const moi = (moiRaw==null || moiRaw==="") ? null : (Number(String(moiRaw).replace(",",".")) || 0);
       const femme = (femmeRaw==null || femmeRaw==="") ? null : (Number(String(femmeRaw).replace(",",".")) || 0);
-      salaryEntries[String(month).trim()] = {moi, femme};
+      salaryEntries[U.ymFromShort(month)] = {moi, femme};
     });
   }
   const predefSheetName = wb.SheetNames.find(n=>U.normalize(n)==="budget_predefini");
@@ -1554,7 +1576,7 @@ function parseParametresSheet(wb){
       const personKey = personRaw.indexOf("femme")>=0 || personRaw==="conjoint" ? "conjoint" : "moi";
       const categorie = norm["categorie"] ? String(norm["categorie"]).trim() : "";
       const ligne = norm["ligne"] ? String(norm["ligne"]).trim() : "";
-      const mois = norm["mois"] ? String(norm["mois"]).trim() : "";
+      const mois = norm["mois"] ? U.ymFromShort(norm["mois"]) : "";
       const montant = norm["montant"];
       if(!ligne || !mois || montant==null || montant==="") return;
       if(categorie===REV_TRANSFER_OUT_SENTINEL || categorie===REV_TRANSFER_IN_SENTINEL){
@@ -9677,14 +9699,18 @@ function buildExcelWorkbook(scope){
 
     const adj = (Store.settings.budget||{}).adjustments || [];
     const aHeader = ["Mois","Groupe","Catégorie","Montant","Remarque","Amorti","Vue","Vue uniquement"];
-    const aData = [aHeader].concat(adj.map(a=>[a.month||"", a.groupe||"", a.categorie||"", a.montant||0, a.remarque||"", a.amorti?"Oui":"Non", a.montantScope==="both"?"Les deux":(a.montantScope==="couple"?"Couple":"Perso"), (a.montantViewOnly&&a.montantScope!=="both")?"Oui":"Non"]));
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aData), "Budget");
+    const aData = [aHeader].concat(adj.map(a=>[U.ymToShort(a.month||""), a.groupe||"", a.categorie||"", a.montant||0, a.remarque||"", a.amorti?"Oui":"Non", a.montantScope==="both"?"Les deux":(a.montantScope==="couple"?"Couple":"Perso"), (a.montantViewOnly&&a.montantScope!=="both")?"Oui":"Non"]));
+    const wsBudget = XLSX.utils.aoa_to_sheet(aData);
+    U.setTextColumnFormat(wsBudget, 0, 1, aData.length-1);
+    XLSX.utils.book_append_sheet(wb, wsBudget, "Budget");
 
     const b = Store.settings.budget || {};
     const salEntries = Object.entries(b.salaryEntries || {}).sort((x,y)=>x[0].localeCompare(y[0]));
     const salHeader = ["Mois","Moi","Ma femme"];
-    const salData = [salHeader].concat(salEntries.map(([month, e])=>[month, e.moi==null?"":e.moi, e.femme==null?"":e.femme]));
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(salData), "Budget_Salaires");
+    const salData = [salHeader].concat(salEntries.map(([month, e])=>[U.ymToShort(month), e.moi==null?"":e.moi, e.femme==null?"":e.femme]));
+    const wsSal = XLSX.utils.aoa_to_sheet(salData);
+    U.setTextColumnFormat(wsSal, 0, 1, salData.length-1);
+    XLSX.utils.book_append_sheet(wb, wsSal, "Budget_Salaires");
 
     const cmp = b.compare || {};
     const predefEntries = Object.entries(cmp.predefined || {}).sort((x,y)=>x[0].localeCompare(y[0]));
@@ -9719,7 +9745,7 @@ function buildExcelWorkbook(scope){
         line.type==="recurring" ? (line.recurCategorie||"") : "", line.sign===-1 ? "-1" : "1"]);
       if(line.type==="manual"){
         Object.entries(line.values||{}).sort((a,b)=>a[0].localeCompare(b[0])).forEach(([mois,montant])=>{
-          revMontantsRows.push([label, categorieCol, line.label, mois, montant]);
+          revMontantsRows.push([label, categorieCol, line.label, U.ymToShort(mois), montant]);
         });
       }
     }
@@ -9730,7 +9756,9 @@ function buildExcelWorkbook(scope){
       (p.transferIn||[]).forEach(line=> exportRevLine(label, REV_TRANSFER_IN_SENTINEL, line));
     });
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Personne","Catégorie","Ligne","Type","Catégorie récurrente","Signe"], ...revLinesRows]), "Revenus_Lignes");
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Personne","Catégorie","Ligne","Mois","Montant"], ...revMontantsRows]), "Revenus_Montants");
+    const wsRevMontants = XLSX.utils.aoa_to_sheet([["Personne","Catégorie","Ligne","Mois","Montant"], ...revMontantsRows]);
+    U.setTextColumnFormat(wsRevMontants, 3, 1, revMontantsRows.length);
+    XLSX.utils.book_append_sheet(wb, wsRevMontants, "Revenus_Montants");
   }
 
   if(scope.sante && window.__SF_SANTE_DATA && window.__SF_SANTE_DATA.buildSanteExportRows && Store.santeItems.length){

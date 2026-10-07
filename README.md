@@ -1,6 +1,6 @@
 # Suivi financier — état du projet (référence pour Claude)
 
-**Version documentée : `v 2026.09.30.19.50`** — comparer à `APP_VERSION` (tête du `<script>` de `index.html`, format `v AAAA.MM.JJ.HH.MM`). Si différent, le code fait foi ; zones les plus mouvantes : §2, §4, §6.2–6.7, §7.2, §10.
+**Version documentée : `v 2026.10.07.15.10`** — comparer à `APP_VERSION` (tête du `<script>` de `index.html`, format `v AAAA.MM.JJ.HH.MM`). Si différent, le code fait foi ; zones les plus mouvantes : §2, §4, §6.2–6.7, §7.2, §10.
 
 **Fichiers** (tous uploadés ensemble sur GitHub Pages à chaque livraison, en zip avec arborescence) : `index.html` (application complète, vanilla JS, style Samsung One UI, mobile-first), `manifest.json`, `service-worker.js`, `icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, plus le compagnon `google-apps-script.gs` (relais Drive, §10 — ne jamais y écrire la vraie clé : dépôt public). CDN : SheetJS 0.18.5 (`defer`), Google Fonts. Pas de backend ; seule sortie de données : la synchro vers le Google Drive de l'utilisateur via son propre script (§10).
 
@@ -216,6 +216,8 @@ Store.settings.revenus = { periodFrom, periodTo, groupFilter: [], groupsExpanded
 
 Paramètres : "Groupe" = libellé complet ; un suffixe entre parenthèses → règle `full` (base dérivée par `U.baseGroupe`) ; Type/Mois voyage/bornes indexés sur la valeur brute. "Mois voyage" = vraie date au 1ᵉʳ du mois (`voyageMonthToDateObj`). Salaires/prédéfini : fusion mois par mois en Ajouter, remplacement en Remplacer.
 
+Colonnes "Mois" (Budget, Budget_Salaires, Revenus_Montants) : texte au format court `AA-MM` (ex. `26-06`), cellules forcées en format Texte `@` (`U.setTextColumnFormat`) pour qu'Excel ne les convertisse pas en date. Export via `U.ymToShort` (une clé d'année `AAAA` des Revenus reste inchangée) ; import via `U.ymFromShort` (`AA-MM` → `20AA-MM`, `AAAA-MM` accepté tel quel). En interne (Store, JSON, Drive), les clés de mois restent `AAAA-MM`.
+
 ### 7.1 Réconciliation interactive (Excel/CSV avec transactions existantes uniquement)
 `DATA.buildReconciliation(txns)` sur Catégorie, Personne, Compte(+cible), Groupe (`U.normalize`) : correspondance → alignement silencieux ("N valeur(s) alignée(s)") ; valeurs vraiment nouvelles (variantes fusionnées) → écran `renderImportReconcile`, "Nouveau" ou "Remplacer par…".
 
@@ -238,7 +240,7 @@ Un seul payload pour les trois portes : sauvegarde `.json`, synchro Drive, feuil
 ---
 
 ## 8. Export
-- **Excel** (`openExportExcelScopeChoice`) : cases Transactions / Paramètres / Santé (Santé si soins présents) → un classeur ; suffixe de nom selon la sélection. Construction par `buildExcelWorkbook(scope)` (sans téléchargement, partagé avec le miroir Drive) ; `exportExcel` télécharge. Dates en vraies cellules `dd/mm/yyyy` (`U.setDateColumnFormat`, `U.isoToDateObj`, `cellDates:true`).
+- **Excel** (`openExportExcelScopeChoice`) : cases Transactions / Paramètres / Santé (Santé si soins présents) → un classeur ; suffixe de nom selon la sélection. Construction par `buildExcelWorkbook(scope)` (sans téléchargement, partagé avec le miroir Drive) ; `exportExcel` télécharge. Dates en vraies cellules `dd/mm/yyyy` (`U.setDateColumnFormat`, `U.isoToDateObj`, `cellDates:true`). Mois des feuilles de paramètres en texte `AA-MM` (§7).
 - **JSON** (`exportBackup`) : Transactions+Paramètres / Transactions / Paramètres ; soins Santé toujours inclus.
 
 ---
