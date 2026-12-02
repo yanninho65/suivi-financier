@@ -543,7 +543,7 @@ details.card[open] summary::after{transform:rotate(45deg);}
 <script>
 /* Numéro de version : date/heure de production de ce fichier, au format "v AAAA.MM.JJ.HH.MM".
    À mettre à jour à chaque livraison du fichier (affiché sous le titre, cf. buildShell). */
-const APP_VERSION = "v 2026.12.02.18.00";
+const APP_VERSION = "v 2026.12.02.18.07";
 /* ============================================================
    SUIVI FINANCIER — logique application
    ============================================================ */
@@ -1117,6 +1117,33 @@ function exportPillHtml(id, title){
   return `<button type="button" class="txn-view-pill" id="${escHtml(id)}" title="${escHtml(title||'Exporter en Excel')}">${ICONS.download}<span>Excel</span></button>`;
 }
 
+/* ---------------- Carte de groupe repliable (Transactions, Santé) ----------------
+   <details class="card txn-group-card"> + en-tête libellé · nombre · montant (amountHtml déjà formaté).
+   o = {key, label, count, amountHtml, open, onToggle(open)}. Retourne {details, body} : body reçoit les lignes. */
+function groupCardEl(o){
+  const details = document.createElement("details");
+  details.className = "card txn-group-card";
+  details.dataset.gkey = o.key;
+  details.style.padding = "0";
+  details.style.marginBottom = "10px";
+  if(o.open) details.open = true;
+  if(o.onToggle) details.addEventListener("toggle", ()=> o.onToggle(details.open));
+  const summary = document.createElement("summary");
+  summary.style.cssText = "list-style:none;cursor:pointer;padding:14px 16px;display:flex;align-items:center;gap:10px;";
+  summary.innerHTML = `
+      <span style="font-weight:700;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;">${escHtml(o.label)}</span>
+      <span style="display:flex;align-items:center;gap:10px;flex:0 0 auto;">
+        <span style="font-size:12px;color:var(--text-sub);font-weight:600;">${o.count}</span>
+        ${o.amountHtml}
+      </span>
+    `;
+  details.appendChild(summary);
+  const body = document.createElement("div");
+  body.style.cssText = "padding:0 0 10px;";
+  details.appendChild(body);
+  return {details, body};
+}
+
 /* ---------------- Bouton d'outil rond (export, bascules d'affichage) ----------------
    Même rendu partout (classe .tool-btn, état actif .on) : Comptes, Transactions, Budget, Évolution,
    Récurrent, Revenus, Santé. content = icône SVG ou court texte. */
@@ -1139,9 +1166,10 @@ function valCellHtml(v, opts){
    Tous les exports passent par makeSheet / downloadWorkbook :
    spec = {name, rows (1re ligne = en-têtes), dateCols?, textCols?, moneyCols?, widths?}
    - dateCols : cellules Date -> format jj/mm/aaaa ; textCols : format Texte (@) ;
-   - moneyCols : nombres -> format "# ##0 €" (sans décimale, comme à l'écran) ;
+   - moneyCols : nombres -> format "# ##0 €" (sans décimale, comme à l'écran ; moneyDecimals:2 -> "# ##0,00 €") ;
    - widths : largeurs de colonnes (caractères). */
 const XL_MONEY_FMT = '#,##0" €";-#,##0" €";0" €"';
+const XL_MONEY2_FMT = '#,##0.00" €";-#,##0.00" €";0.00" €"';
 function makeSheet(spec){
   const rows = spec.rows;
   const ws = XLSX.utils.aoa_to_sheet(rows, {cellDates:true});
@@ -1151,7 +1179,7 @@ function makeSheet(spec){
   (spec.moneyCols||[]).forEach(c=>{
     for(let r=1; r<=n; r++){
       const cell = ws[XLSX.utils.encode_cell({r, c})];
-      if(cell && cell.t==="n") cell.z = XL_MONEY_FMT;
+      if(cell && cell.t==="n") cell.z = spec.moneyDecimals===2 ? XL_MONEY2_FMT : XL_MONEY_FMT;
     }
   });
   if(spec.widths) ws["!cols"] = spec.widths.map(w=>({wch:w}));
@@ -1178,6 +1206,51 @@ const TXN_XLSX_HEADER = ["Date","Type","Montant","Catégorie","Personne","Compte
 function txnXlsxRow(t){
   return [t.date, TYPE_LABEL_FR[t.type]||t.type, t.montant, t.categorie||"", t.personne||"", t.compte||"", t.compteCible||"", t.groupe||"", t.remarque||""];
 }
+/* ---------------- Fiche "liste de transactions" (Évolution, Récurrent) ----------------
+   o = {title, subtitle, rows:[{t, amt}], exportBase}. rows déjà triées ; amt = montant retenu (peut différer
+   de t.montant, ex. virement vu depuis le compte cible). Total en badge, tap sur une ligne -> fiche
+   transaction, pastille ⬇ Excel = lignes affichées (colonnes d'import + "Montant retenu"). Montants 0 décimale. */
+function openTxnListSheet(o){
+  const APP = window.__SF_APP;
+  const rows = o.rows;
+  const total = rows.reduce((s,r)=>s+r.amt, 0);
+  const txnLabel = t=> t.remarque || t.categorie || (t.type==="Transfer" ? (t.compte+" → "+t.compteCible) : "—");
+  const modal = document.getElementById("modal-detail");
+  modal.innerHTML = `
+    <div class="u-row-between-sm">
+      <span class="u-title-lg">${escHtml(o.title)}</span>
+      <button class="icon-btn" id="txnlist-close">${ICONS.close}</button>
+    </div>
+    <div class="u-subtitle">${escHtml(o.subtitle)} · ${rows.length} transaction${rows.length>1?"s":""}</div>
+    <div class="u-badge-row" style="align-items:center;">
+      <span style="font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:100px;background:var(--primary-soft);color:var(--primary);">Total : ${fmtWholeSigned(total)}</span>
+      ${rows.length ? `<span style="margin-left:auto;">${exportPillHtml("txnlist-export", "Exporter ces transactions en Excel")}</span>` : ""}
+    </div>
+    <div class="u-scroll-56">
+      ${rows.length===0 ? `<div class="u-empty-note">Aucune transaction.</div>` :
+      rows.map(({t,amt})=>`
+        <div class="detail-row txnlist-row" data-txnid="${escHtml(t.id)}" style="align-items:center;cursor:pointer;">
+          <span class="u-col-shrink">
+            <span style="font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:underline;text-decoration-color:var(--divider);">${escHtml(txnLabel(t))}</span>
+            <span class="u-note-11">${fmtDateShort(t.date)}${t.groupe?" · "+escHtml(t.groupe):""}</span>
+          </span>
+          <span style="font-weight:700;font-size:13.5px;color:${amt<0?'var(--expense)':'var(--income)'};flex:0 0 auto;">${fmtWholeSigned(amt)}</span>
+        </div>
+      `).join("")}
+    </div>
+  `;
+  document.getElementById("txnlist-close").onclick = ()=>APP.closeOverlay("overlay-detail");
+  modal.querySelectorAll(".txnlist-row[data-txnid]").forEach(el=>{
+    el.onclick = ()=> window.__SF_VIEWS.openTxnDetail(el.dataset.txnid);
+  });
+  const exp = document.getElementById("txnlist-export");
+  if(exp) exp.onclick = ()=> downloadWorkbook([
+    {name:"Transactions", rows:[TXN_XLSX_HEADER.concat(["Montant retenu"])].concat(rows.map(({t,amt})=> txnXlsxRow(t).concat([round2(amt)]))), dateCols:[0]},
+    infoSheetSpec([["Sélection", o.title], ["Période", o.subtitle], ["Total retenu", round2(total)]])
+  ], o.exportBase || "transactions");
+  APP.openOverlay("overlay-detail");
+}
+
 /* Feuille "Infos" standard : [[clé, valeur], …] (+ date d'export ajoutée automatiquement). */
 function infoSheetSpec(pairs){
   const rows = [["Paramètre","Valeur"]].concat(pairs).concat([["Exporté le", new Date()]]);
@@ -1229,9 +1302,9 @@ function exportTableExcel(table, opts){
 
 window.__SF_UTILS = {ICONS,normalize,escHtml,fmtMoney,fmtMoneySigned,MONTHS_FR,MONTHS_FR_SHORT,DAYS_FR,pad2,toISO,
   TYPE_LABEL_FR,TYPE_LABELS_FR,ymKey,ymOf,nowYM,ymRange,ymAdd,ymBounds,round2,htmlToText,slugify,copyTextToClipboard,
-  emptyStateHtml,wireEmptyState,toolBtnHtml,exportBtnHtml,exportPillHtml,expandPillHtml,valCellHtml,
+  emptyStateHtml,wireEmptyState,toolBtnHtml,exportBtnHtml,exportPillHtml,expandPillHtml,groupCardEl,valCellHtml,
   openMonthPicker,wireMonthTapZone,periodPillHtml,wirePeriodPill,
-  makeSheet,buildWorkbook,downloadWorkbook,infoSheetSpec,exportTableExcel,TXN_XLSX_HEADER,txnXlsxRow,
+  makeSheet,buildWorkbook,downloadWorkbook,infoSheetSpec,exportTableExcel,TXN_XLSX_HEADER,txnXlsxRow,openTxnListSheet,
   fmtDateLong,fmtDateShort,fmtMonthYear,debounce,uid,parseDateValue,computeTransform,normType,baseGroupe,baseRemarque,
   decimalsToggleBtnHtml,toggleMoneyDecimals,hideZeroAccountsBtnHtml,toggleHideZeroAccounts,isZeroBalance,enableDragScroll,
   alignToCanon,transactionFieldCanon,valueListCanon,XLSX_MISSING_MSG,xlsxAvailable,
@@ -3553,33 +3626,15 @@ function renderTxnGroupCards(listSection, arr, navIds){
 
   shownGroups.forEach(g=>{
     const net = g.income + g.expense;
-    const details = document.createElement("details");
-    details.className = "card txn-group-card";
-    details.dataset.gkey = g.key;
-    details.style.padding = "0";
-    details.style.marginBottom = "10px";
-    const isOpen = openGroups.has(g.key) ? openGroups.get(g.key) : allExpanded;
-    if(isOpen) details.open = true;
-    details.addEventListener("toggle", ()=>{
-      openGroups.set(g.key, details.open);
+    const {details, body} = U.groupCardEl({
+      key: g.key, label: g.label, count: g.count,
+      amountHtml: `<span style="font-weight:800;font-size:13.5px;color:${net>=0?'var(--income)':'var(--expense)'}">${U.fmtMoneySigned(net)}</span>`,
+      open: openGroups.has(g.key) ? openGroups.get(g.key) : allExpanded,
+      onToggle: open=> openGroups.set(g.key, open)
     });
 
     const perShown = perGroupMap[g.key] || 10;
     const itemsToShow = g.items.slice(0, perShown);
-
-    const summary = document.createElement("summary");
-    summary.style.cssText = "list-style:none;cursor:pointer;padding:14px 16px;display:flex;align-items:center;gap:10px;";
-    summary.innerHTML = `
-      <span style="font-weight:700;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;">${U.escHtml(g.label)}</span>
-      <span style="display:flex;align-items:center;gap:10px;flex:0 0 auto;">
-        <span style="font-size:12px;color:var(--text-sub);font-weight:600;">${g.count}</span>
-        <span style="font-weight:800;font-size:13.5px;color:${net>=0?'var(--income)':'var(--expense)'}">${U.fmtMoneySigned(net)}</span>
-      </span>
-    `;
-    details.appendChild(summary);
-
-    const body = document.createElement("div");
-    body.style.cssText = "padding:0 0 10px;";
     itemsToShow.forEach(t=>{
       const el = makeTxnItemEl(t, navIds);
       el.style.margin = "6px 6px 0";
@@ -3609,7 +3664,6 @@ function renderTxnGroupCards(listSection, arr, navIds){
       };
       body.appendChild(more);
     }
-    details.appendChild(body);
     listSection.appendChild(details);
   });
 }
@@ -4184,6 +4238,22 @@ function buildAccountsClipboardText(typeGroups, total){
   lines.push("Total\t" + total.toFixed(2).replace(".", ","));
   return lines.join("\n");
 }
+/* Export Excel des soldes (bouton ⬇ de l'onglet Comptes) : tous les comptes (y compris à 0 €, comme la copie
+   Excel), dans l'ordre affiché des types. Colonnes : Type de compte · Compte · Acronyme · Revenus · Dépenses ·
+   Virements reçus · Virements émis (négatif) · Solde · Transactions ; ligne Total ; montants à 2 décimales
+   (Revenus + Dépenses + reçus + émis = Solde). Feuille Infos : soldes personnalisés. */
+function exportAccountsExcel(typeGroups, total, customBalances){
+  const rows = [["Type de compte","Compte","Acronyme","Revenus","Dépenses","Virements reçus","Virements émis","Solde","Transactions"]];
+  const r2 = U.round2;
+  typeGroups.forEach(g=> g.accounts.forEach(a=>{
+    rows.push([g.type, a.name, AGG.getAccountAcronym(a.name), r2(a.income), r2(a.expense), r2(a.transferIn), r2(-a.transferOut), r2(a.balance), a.count]);
+  }));
+  rows.push(["Total","","","","","","",r2(total),""]);
+  U.downloadWorkbook([
+    {name:"Soldes", rows, moneyCols:[3,4,5,6,7], moneyDecimals:2, widths:[14,26,9,13,13,15,15,14,12]},
+    U.infoSheetSpec(customBalances.map(cb=>["Solde « "+cb.title+" »", r2(cb.bal)]))
+  ], "soldes_comptes");
+}
 function renderAccounts(){
   const view = document.getElementById("view-accounts");
   if(Store.transactions.length===0){
@@ -4245,6 +4315,7 @@ function renderAccounts(){
     <div class="section acc-tools" style="padding-top:14px;display:flex;gap:8px;flex-wrap:nowrap;">
       <button type="button" class="btn btn-ghost btn-sm" id="acc-copy-btn" style="flex:1;min-width:0;justify-content:center;padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${ICONS.copy||''} Copie Excel</button>
       ${typeGroups.length>1 ? `<button type="button" class="btn btn-ghost btn-sm" id="acc-reorder-btn" style="flex:1;min-width:0;justify-content:center;padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${ICONS.list||''} Réorganiser</button>` : ""}
+      ${U.exportBtnHtml("acc-export-btn", "Exporter les soldes en Excel")}
       ${U.decimalsToggleBtnHtml("acc-decimals-btn")}
       ${U.hideZeroAccountsBtnHtml("acc-hidezero-btn")}
     </div>
@@ -4257,6 +4328,7 @@ function renderAccounts(){
     const ok = await U.copyTextToClipboard(text);
     APP.showToast(ok ? "Récapitulatif des comptes copié — collez-le dans Excel" : "Impossible de copier automatiquement");
   };
+  document.getElementById("acc-export-btn").onclick = ()=> exportAccountsExcel(typeGroups, total, customBalancesData);
   const reorderBtn = document.getElementById("acc-reorder-btn");
   if(reorderBtn) reorderBtn.onclick = ()=> openAccountTypeReorderSheet(typeGroups.map(g=>g.type));
   document.getElementById("acc-balance-edit-btn").onclick = ()=> openCustomBalancesSheet(balances);
@@ -7146,9 +7218,8 @@ const VIEW_LABEL = {groupe:"Groupe", categorie:"Catégorie", personne:"Personne"
 
 function evoCfg(){ return Store.settings.evolution; }
 
-/* Toujours 0 décimale dans l'onglet Évolution, indépendamment du réglage global (Transactions/Comptes) —
-   cellules du tableau : U.valCellHtml. */
-const fmtVal = U.fmtWholeSigned;
+/* Toujours 0 décimale dans l'onglet Évolution, indépendamment du réglage global (Transactions/Comptes) :
+   cellules U.valCellHtml, fiche de détail U.openTxnListSheet. */
 
 /* ---------------- Rendu principal ---------------- */
 function renderEvolution(){
@@ -7443,41 +7514,12 @@ function openEvolutionTxnSheet(dimension, opts){
     rows.push({t, amt: dimension==="compte" ? evoSignedAmountForCompte(t, opts) : t.montant});
   });
   rows.sort((a,b)=> b.t.date-a.t.date);
-  const total = rows.reduce((s,r)=>s+r.amt,0);
   const label = opts.global ? "Total" : (opts.itemKey || opts.sectionKey || (opts.sectionMembers ? opts.sectionMembers.join(" + ") : ""));
   const periodPoint = opts.month==null ? String(opts.year) : U.MONTHS_FR[opts.month]+" "+opts.year;
   const periodLabel = opts.year==null ? "Toute la période"
     : opts.cumulative ? "Jusqu'à "+periodPoint+" (cumulé)"
     : periodPoint;
-
-  const modal = document.getElementById("modal-detail");
-  modal.innerHTML = `
-    <div class="u-row-between-sm">
-      <span class="u-title-lg">${U.escHtml(label)}</span>
-      <button class="icon-btn" id="evotxn-close">${ICONS.close}</button>
-    </div>
-    <div class="u-subtitle">${U.escHtml(periodLabel)} · ${rows.length} transaction${rows.length>1?"s":""}</div>
-    <div class="u-badge-row">
-      <span style="font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:100px;background:var(--primary-soft);color:var(--primary);">Total : ${fmtVal(total)}</span>
-    </div>
-    <div class="u-scroll-56">
-      ${rows.length===0 ? `<div class="u-empty-note">Aucune transaction.</div>` :
-      rows.map(({t,amt})=>`
-        <div class="detail-row evotxn-row" data-txnid="${U.escHtml(t.id)}" style="align-items:center;cursor:pointer;">
-          <span class="u-col-shrink">
-            <span style="font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:underline;text-decoration-color:var(--divider);">${U.escHtml(t.remarque||t.categorie||(t.type==="Transfer"?(t.compte+" → "+t.compteCible):"—"))}</span>
-            <span class="u-note-11">${U.fmtDateShort(t.date)}${t.groupe?" · "+U.escHtml(t.groupe):""}</span>
-          </span>
-          <span style="font-weight:700;font-size:13.5px;color:${amt<0?'var(--expense)':'var(--income)'};flex:0 0 auto;">${fmtVal(amt)}</span>
-        </div>
-      `).join("")}
-    </div>
-  `;
-  document.getElementById("evotxn-close").onclick = ()=>APP.closeOverlay("overlay-detail");
-  document.querySelectorAll(".evotxn-row[data-txnid]").forEach(el=>{
-    el.onclick = ()=> window.__SF_VIEWS.openTxnDetail(el.dataset.txnid);
-  });
-  APP.openOverlay("overlay-detail");
+  U.openTxnListSheet({title: label, subtitle: periodLabel, rows, exportBase: "evolution_detail_"+U.slugify(label, 40)});
 }
 
 window.__SF_VIEWS = window.__SF_VIEWS || {};
@@ -7507,8 +7549,7 @@ let recSeenSectionKeys = new Set();
 
 function recCfg(){ return Store.settings.recurrent; }
 
-/* Toujours 0 décimale, comme l'onglet Évolution (cellules du tableau : U.valCellHtml) */
-const recFmtVal = U.fmtWholeSigned;
+/* Toujours 0 décimale, comme l'onglet Évolution (cellules U.valCellHtml, fiche de détail U.openTxnListSheet) */
 function recFmtYM(ym){
   const parts = ym.split("-").map(Number);
   return U.MONTHS_FR_SHORT[parts[1]-1] + " " + String(parts[0]).slice(2);
@@ -7720,40 +7761,11 @@ function openRecurringTxnSheet(opts){
     if(txnMatchesRecurringTarget(t, opts, cfg)) rows.push(t);
   });
   rows.sort((a,b)=> b.date-a.date);
-  const total = rows.reduce((s,t)=>s+t.montant,0);
   const label = opts.itemKey || opts.sectionKey || "Total";
   const periodLabel = opts.colType==="month" ? recFmtYMLong(U.ymKey(opts.year, opts.month))
     : opts.colType==="year" ? ("Année "+opts.year+" (montant non réparti)")
     : (cfg.periodFrom===cfg.periodTo ? recFmtYMLong(cfg.periodFrom) : recFmtYM(cfg.periodFrom)+" → "+recFmtYM(cfg.periodTo));
-
-  const modal = document.getElementById("modal-detail");
-  modal.innerHTML = `
-    <div class="u-row-between-sm">
-      <span class="u-title-lg">${U.escHtml(label)}</span>
-      <button class="icon-btn" id="rectxn-close">${ICONS.close}</button>
-    </div>
-    <div class="u-subtitle">${U.escHtml(periodLabel)} · ${rows.length} transaction${rows.length>1?"s":""}</div>
-    <div class="u-badge-row">
-      <span style="font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:100px;background:var(--primary-soft);color:var(--primary);">Total : ${recFmtVal(total)}</span>
-    </div>
-    <div class="u-scroll-56">
-      ${rows.length===0 ? `<div class="u-empty-note">Aucune transaction.</div>` :
-      rows.map(t=>`
-        <div class="detail-row rectxn-row" data-txnid="${U.escHtml(t.id)}" style="align-items:center;cursor:pointer;">
-          <span class="u-col-shrink">
-            <span style="font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:underline;text-decoration-color:var(--divider);">${U.escHtml(t.remarque||t.categorie||"—")}</span>
-            <span class="u-note-11">${U.fmtDateShort(t.date)}${t.groupe?" · "+U.escHtml(t.groupe):""}</span>
-          </span>
-          <span style="font-weight:700;font-size:13.5px;color:${t.montant<0?'var(--expense)':'var(--income)'};flex:0 0 auto;">${recFmtVal(t.montant)}</span>
-        </div>
-      `).join("")}
-    </div>
-  `;
-  document.getElementById("rectxn-close").onclick = ()=>APP.closeOverlay("overlay-detail");
-  document.querySelectorAll(".rectxn-row[data-txnid]").forEach(el=>{
-    el.onclick = ()=> window.__SF_VIEWS.openTxnDetail(el.dataset.txnid);
-  });
-  APP.openOverlay("overlay-detail");
+  U.openTxnListSheet({title: label, subtitle: periodLabel, rows: rows.map(t=>({t, amt: t.montant})), exportBase: "recurrent_detail_"+U.slugify(label, 40)});
 }
 
 window.__SF_VIEWS = window.__SF_VIEWS || {};
@@ -11851,7 +11863,10 @@ function renderSante(){
         ${ICONS.layers}<span>${U.escHtml(SANTE_GROUPBY_LABEL[santeGroupBy])} · ${U.escHtml(SANTE_AMOUNT_SHORT[amtMode])}</span>
         <span class="tvp-chev" style="display:flex;transform:rotate(180deg);">${ICONS.arrowLeft}</span>
       </button>
-      ${filtered.length ? U.exportPillHtml("sante-export-btn", "Exporter les soins affichés en Excel") : ""}
+      <span style="display:flex;gap:6px;">
+        ${filtered.length ? U.exportPillHtml("sante-export-btn", "Exporter les soins affichés en Excel") : ""}
+        ${filtered.length ? U.expandPillHtml("sante-expand-toggle", !!Store.settings.santeGroupsExpanded) : ""}
+      </span>
     </div>
   </div>`;
 
@@ -11868,22 +11883,37 @@ function renderSante(){
   wireSanteViewIndicator();
   wireSanteSettingsBtn();
   document.getElementById("sante-export-btn").onclick = ()=> exportSanteExcel(filtered);
+  document.getElementById("sante-expand-toggle").onclick = ()=>{
+    // Comme Transactions : réglage global persistant, dépassements individuels effacés.
+    Store.settings.santeGroupsExpanded = !Store.settings.santeGroupsExpanded;
+    Store.saveSettings();
+    santeOpenGroups.clear();
+    renderSante();
+  };
 
+  // Groupes repliables, même carte que Transactions (U.groupCardEl) : état initial = réglage global
+  // "Tout déplier/replier" (Store.settings.santeGroupsExpanded), dépassement individuel mémorisé le temps
+  // de la session (santeOpenGroups, clé = regroupement + groupe).
   const listSection = document.getElementById("sante-list-section");
+  const allExpanded = !!Store.settings.santeGroupsExpanded;
   const groups = computeSanteGroups(filtered, santeGroupBy);
   groups.forEach(g=>{
-    const card = document.createElement("div");
-    card.style.marginBottom = "16px";
-    card.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:baseline;padding:2px 2px 8px;">
-      <span style="font-weight:800;font-size:13.5px;">${U.escHtml(g.label)}</span>
-      <span style="font-size:12px;color:var(--text-sub);">${g.items.length} · ${U.fmtMoney(g.montant)}</span>
-    </div>`;
-    const itemsWrap = document.createElement("div");
-    g.items.forEach(it=> itemsWrap.appendChild(makeSanteItemEl(it)));
-    card.appendChild(itemsWrap);
-    listSection.appendChild(card);
+    const okey = santeGroupBy+"::"+g.key;
+    const {details, body} = U.groupCardEl({
+      key: g.key, label: g.label, count: g.items.length,
+      amountHtml: `<span style="font-weight:800;font-size:13.5px;">${U.fmtMoney(g.montant)}</span>`,
+      open: santeOpenGroups.has(okey) ? santeOpenGroups.get(okey) : allExpanded,
+      onToggle: open=> santeOpenGroups.set(okey, open)
+    });
+    g.items.forEach(it=>{
+      const el = makeSanteItemEl(it);
+      el.style.margin = "6px 6px 0";
+      body.appendChild(el);
+    });
+    listSection.appendChild(details);
   });
 }
+const santeOpenGroups = new Map();
 
 /* ---------------- Édition compacte : remboursement (montant + date) ---------------- */
 function openReimbEditor(title, montant, date, onSave){
