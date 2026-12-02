@@ -480,7 +480,7 @@ details.card[open] summary::after{transform:rotate(45deg);}
 <script>
 /* Numéro de version : date/heure de production de ce fichier, au format "v AAAA.MM.JJ.HH.MM".
    À mettre à jour à chaque livraison du fichier (affiché sous le titre, cf. buildShell). */
-const APP_VERSION = "v 2026.12.02.12.35";
+const APP_VERSION = "v 2026.12.02.14.25";
 /* ============================================================
    SUIVI FINANCIER — logique application
    ============================================================ */
@@ -4648,10 +4648,9 @@ function computeGroupBudget(superGroupeName, months, opts){
   }
 
   const categories = Array.from(catTotals.values());
-  const typeMap = new Map();
-  categories.forEach(c=>{ typeMap.set(c.key, c.income>=Math.abs(c.expense) ? "Income" : "Expense"); });
+  const typeOf = budgetCatTypeResolver();
   categories.sort((a,b)=>{
-    const ta = typeMap.get(a.key), tb = typeMap.get(b.key);
+    const ta = typeOf(a.key), tb = typeOf(b.key);
     if(ta!==tb) return ta==="Income" ? -1 : 1;
     return a.key.localeCompare(b.key,'fr');
   });
@@ -4851,10 +4850,10 @@ function compareOnlyCategories(compareCtx, groupName, mainCatKeys){
     });
   }
   if(!extraKeys.size) return [];
-  const typeMap = AGG.classifyCategoryTypes(Store.transactions);
+  const typeOf = budgetCatTypeResolver();
   return Array.from(extraKeys).sort((a,b)=>a.localeCompare(b,'fr')).map(key=>({
     key, label: key, income:0, expense:0, realIncome:0, realExpense:0, amortIncome:0, amortExpense:0, adjIncome:0, adjExpense:0,
-    __compareOnlyType: typeMap.get(key) || "Expense"
+    __compareOnlyType: typeOf(key)
   }));
 }
 /* Tableau à trois colonnes (Résultat / Comparé / Variation) affiché quand la comparaison est active.
@@ -5526,9 +5525,34 @@ function openAdjustmentForm(adj, prefill){
 }
 
 /* Sépare une liste (catégories ou voyages) en deux sous-listes Revenus (net ≥ 0) / Dépenses (net < 0). */
+/* Type (Revenus/Dépenses) DÉCLARÉ d'une catégorie, utilisé pour toute la répartition Revenus/Dépenses du
+   Budget (cartes, grand total, vue mois par mois, export, feuilles de détail Revenus/Dépenses) — jamais le
+   signe du montant : un ajout positif sur une catégorie de dépense (ex. "Cadeau offert") reste en Dépenses
+   et n'entraîne pas la catégorie entière dans Revenus. Même règle que AGG.classifyCategoryTypes (forçage
+   Paramètres > majorité des transactions Revenu/Dépense, égalité = Revenu), étendue aux catégories sans
+   transaction : forçage, sinon "Salaire" = Revenu, sinon signe de la somme de ses ajustements. */
+function budgetCatTypeResolver(){
+  const overrides = Store.settings.categoryTypeOverride || {};
+  const stats = new Map();
+  const bump = (cat, k, n)=>{ if(!stats.has(cat)) stats.set(cat, {inc:0, exp:0, adj:0}); stats.get(cat)[k] += n; };
+  Store.transactions.forEach(t=>{
+    if(t.type==="Transfer") return;
+    const c = t.categorie || "(Non renseigné)";
+    if(t.type==="Income") bump(c, "inc", 1); else if(t.type==="Expense") bump(c, "exp", 1);
+  });
+  (Store.settings.budget.adjustments||[]).forEach(a=>{ if(a.categorie) bump(a.categorie, "adj", Number(a.montant)||0); });
+  return cat=>{
+    if(overrides[cat]) return overrides[cat];
+    const o = stats.get(cat);
+    if(o && (o.inc || o.exp)) return o.inc>=o.exp ? "Income" : "Expense";
+    if(isSalaryCategory(cat)) return "Income";
+    return (o && o.adj>0) ? "Income" : "Expense";
+  };
+}
 function splitIncomeExpense(list){
+  const typeOf = budgetCatTypeResolver();
   const income = [], expense = [];
-  list.forEach(c=> (c.income+c.expense) < 0 ? expense.push(c) : income.push(c));
+  list.forEach(c=> typeOf(c.key)==="Expense" ? expense.push(c) : income.push(c));
   return {income, expense};
 }
 /* Bloc <details> Revenus/Dépenses/Voyages, repliable, pour une liste de lignes catégorie/voyage. Le total
@@ -5839,7 +5863,8 @@ function buildBudgetMonthlyTableHtml(months, cfg, mainRes, extraResults, allGrou
     const groupAttr = `data-groups="${U.escHtml(name)}"`;
     const headerRow = bgmRowHtml(name, res.net, detail.net, months, {big:true}, groupAttr);
     putM(name, "", "Total", res.net, detail.net);
-    res.categories.forEach(c=> putM(name, (c.income+c.expense)<0 ? "Dépenses" : "Revenus", c.label||c.key, c.income+c.expense, detail.categories.get(c.key)||EMPTY_MAP));
+    const typeOf = budgetCatTypeResolver();
+    res.categories.forEach(c=> putM(name, typeOf(c.key)==="Expense" ? "Dépenses" : "Revenus", c.label||c.key, c.income+c.expense, detail.categories.get(c.key)||EMPTY_MAP));
     res.voyages.forEach(v=> putM(name, "Voyages", v.label||v.key, v.income+v.expense, detail.voyages.get(v.key)||EMPTY_MAP));
     const catRows = res.categories.map(c=>
       bgmRowHtml(c.label||c.key, c.income+c.expense, detail.categories.get(c.key)||EMPTY_MAP, months, {},
@@ -5918,7 +5943,7 @@ function renderBudget(){
   const mainRes = computeGroupBudget(cfg.mainGroup, months);
   const extraResults = (cfg.extraGroups||[]).filter(g=>g!==cfg.mainGroup).map(g=>({name:g, res:computeGroupBudget(g, extraGroupEffectiveMonths(g, months), {forceBrut:true})}));
   // Revenus / Dépenses du grand total : même règle que les cartes de groupe (splitIncomeExpense) — chaque
-  // catégorie est classée ENTIÈRE selon son net (transactions + amortissement + ajouts), et non montant par
+  // catégorie est classée ENTIÈRE selon son type déclaré (budgetCatTypeResolver), et non montant par
   // montant selon son signe. Sinon un ajout positif sur une catégorie de dépense (ou négatif sur une
   // catégorie de revenu) basculait dans l'autre ligne du grand total, qui ne correspondait plus à la somme
   // des sections Revenus/Dépenses affichées dans les cartes en dessous.
@@ -6767,6 +6792,10 @@ function collectGroupTypeItemsDetailed(superGroupeNames, typeFilter, months, bou
   const windowN = amortWindowMonths(months, periodMonths, boundsMonths).length;
   const multiName = names.length>1;
   const items = [];
+  // Filtre Revenus/Dépenses par type DÉCLARÉ de la catégorie (cf. budgetCatTypeResolver), comme les
+  // sections des cartes : le total de la feuille = le total de la section cliquée.
+  const typeOf = budgetCatTypeResolver();
+  const isIE = typeFilter==="Income" || typeFilter==="Expense";
 
   function isAmortForName(name){ return cfg.mode==="amorti" && name===cfg.mainGroup; }
   function adjustForName(name){ return (cfg.mode==="amorti" || cfg.mode==="brut_ajout"); } // tous groupes (cf. computeGroupBudget)
@@ -6789,7 +6818,7 @@ function collectGroupTypeItemsDetailed(superGroupeNames, typeFilter, months, bou
       // Fusionné (§6.3) ou non : jamais amorti, mois résolu comme dans computeGroupBudget (mois voyage
       // forcé en priorité) — voir voyageTxnMonths. Non fusionné : filtré par type "Income"/"Expense" via
       // isVoyage ci-dessus (exclu) ; fusionné : redevient un revenu/dépense "normal" (filtre appliqué).
-      if(merged && (typeFilter==="Income" || typeFilter==="Expense") && t.type!==typeFilter) return;
+      if(merged && isIE && typeOf(t.categorie || "(Non renseigné)")!==typeFilter) return;
       const share = voyageShareInMonths(t, monthSet);
       if(!share) return;
       const displayAmount = share.amount * scopeMult, ysCount = share.ysCount;
@@ -6799,8 +6828,8 @@ function collectGroupTypeItemsDetailed(superGroupeNames, typeFilter, months, bou
     }
 
     // "quotidien"
-    if((typeFilter==="Income" || typeFilter==="Expense") && t.type!==typeFilter) return;
     const cat = t.categorie || "(Non renseigné)";
+    if(isIE && typeOf(cat)!==typeFilter) return;
     const tr = t.transform;
     const effMonthKey = tr.mode==="month" ? (tr.year+"-"+U.pad2(tr.month+1)) : (t.date.getFullYear()+"-"+U.pad2(t.date.getMonth()+1));
     const beforeStart = cfg.startMonth && effMonthKey < cfg.startMonth;
@@ -6832,7 +6861,7 @@ function collectGroupTypeItemsDetailed(superGroupeNames, typeFilter, months, bou
       if(typeFilter==="Voyage" && !isVoyAdj) return;
       if((typeFilter==="Income" || typeFilter==="Expense") && isVoyAdj) return;
       const amt = adjustmentScopedAmount(adj);
-      const adjType = amt>=0 ? "Income" : "Expense";
+      const adjType = isVoyAdj ? null : typeOf(adj.categorie);
       const sub = multiName ? [adj.categorie||"Ajustements", name].filter(Boolean).join(" · ") : (adj.categorie||"Ajustements");
       if(monthSet.has(adj.month) && amt){
         if(!typeFilter || typeFilter==="Voyage" || adjType===typeFilter){
@@ -6842,8 +6871,7 @@ function collectGroupTypeItemsDetailed(superGroupeNames, typeFilter, months, bou
       }
       if(adj.amorti && amortiOk && amt && windowN>0){
         const oppAmount = -amt/periodMonths*windowN;
-        const oppType = oppAmount>=0 ? "Income" : "Expense";
-        if(!typeFilter || typeFilter==="Voyage" || oppType===typeFilter){
+        if(!typeFilter || typeFilter==="Voyage" || adjType===typeFilter){
           const [ay,am] = adj.month.split("-").map(Number);
           items.push({kind:"amorti", date: new Date(ay,(am||1)-1,1), txnId:null, adjIdx, remarque: "Amortissement : "+(adj.remarque||"Ajustement"), sub, displayAmount: oppAmount});
         }
