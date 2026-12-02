@@ -480,7 +480,7 @@ details.card[open] summary::after{transform:rotate(45deg);}
 <script>
 /* Numéro de version : date/heure de production de ce fichier, au format "v AAAA.MM.JJ.HH.MM".
    À mettre à jour à chaque livraison du fichier (affiché sous le titre, cf. buildShell). */
-const APP_VERSION = "v 2026.12.02.14.25";
+const APP_VERSION = "v 2026.12.02.14.40";
 /* ============================================================
    SUIVI FINANCIER — logique application
    ============================================================ */
@@ -4358,6 +4358,19 @@ function adjustmentGroupMatches(adjGroupe, selectedName){
   return AGG.labelResolvesToSuperGroupe(adjGroupe, selectedName);
 }
 
+/* Ligne du Budget qui reçoit l'entrée immédiate d'un ajustement, pour un groupe de budget donné — source
+   unique pour computeGroupBudget et toutes les feuilles de détail :
+   - ajustement saisi sur un groupe VOYAGE (non fusionné dans les catégories pour ce groupe de budget) →
+     la ligne de CE voyage ({voy: groupe complet}, même clé que ses transactions), catégorie ou non ;
+   - sinon, avec catégorie → la ligne de la catégorie ({cat}) ;
+   - sinon → la ligne "Ajustements" de la section Voyages ({voy:"__ajustement__"}, comportement historique).
+   La contrepartie d'un ajustement amorti suit la même règle de section : {cat} → amortie dans la catégorie,
+   {voy} → amortie dans la ligne "Ajustements" (un voyage n'est jamais amorti en tant que tel). */
+function adjustmentBudgetTarget(adj, superGroupeName){
+  if(adj.groupe && AGG.getGroupKind(adj.groupe)==="voyage" && !voyagesMergedForGroup(superGroupeName)) return {voy: adj.groupe};
+  if(adj.categorie) return {cat: adj.categorie};
+  return {voy: "__ajustement__"};
+}
 /* Montant d'un ajustement manuel converti à l'échelle du scope actuellement affiché (Perso/Couple).
    Chaque ajustement porte le scope dans lequel son montant a été saisi (montantScope) ; on le convertit
    vers le scope courant (÷2 Couple→Perso, ×2 Perso→Couple) pour qu'il s'intègre correctement aux totaux
@@ -4557,22 +4570,23 @@ function computeGroupBudget(superGroupeName, months, opts){
       if(!isAmorti && adj.amorti) return;
       const amt = adjustmentScopedAmount(adj);
       if(!amt) return;
+      const target = adjustmentBudgetTarget(adj, superGroupeName);
       if(monthSet.has(adj.month)){
-        if(adj.categorie){
-          const o = ensureCat(adj.categorie);
-          if(amt>=0){ o.income += amt; o.adjIncome += amt; } else { o.expense += amt; o.adjExpense += amt; }
+        let o;
+        if(target.cat){
+          o = ensureCat(target.cat);
         } else {
-          const o = ensureVoy("__ajustement__");
-          o.label = "Ajustements";
-          if(amt>=0){ o.income += amt; o.adjIncome += amt; } else { o.expense += amt; o.adjExpense += amt; }
+          o = ensureVoy(target.voy);
+          if(target.voy==="__ajustement__") o.label = "Ajustements";
         }
+        if(amt>=0){ o.income += amt; o.adjIncome += amt; } else { o.expense += amt; o.adjExpense += amt; }
       }
       if(adj.amorti && isAmorti){
         const oppAmt = -amt;
-        if(adj.categorie){
-          const prev = amortPoolAll.get(adj.categorie) || {income:0, expense:0};
+        if(target.cat){
+          const prev = amortPoolAll.get(target.cat) || {income:0, expense:0};
           if(oppAmt>=0) prev.income += oppAmt; else prev.expense += oppAmt;
-          amortPoolAll.set(adj.categorie, prev);
+          amortPoolAll.set(target.cat, prev);
         } else {
           if(oppAmt>=0) amortPoolVoyAll.income += oppAmt; else amortPoolVoyAll.expense += oppAmt;
         }
@@ -6583,7 +6597,7 @@ function openCategoryTxnSheet(superGroupeName, catKey, opts){
   if(applyAdjustments){
     (cfg.adjustments||[]).forEach((adj, adjIdx)=>{
       if(!adjustmentGroupMatches(adj.groupe, superGroupeName)) return;
-      if((adj.categorie||"") !== catKey) return;
+      if(adjustmentBudgetTarget(adj, superGroupeName).cat !== catKey) return;
       if(!isAmorti && adj.amorti) return;
       const amt = adjustmentScopedAmount(adj);
       if(monthSet.has(adj.month)){
@@ -6720,10 +6734,13 @@ function openVoyageTxnSheet(superGroupeName, voyKey, opts){
     if(applyAdjustments){
       (cfg.adjustments||[]).forEach((adj, adjSrcIdx)=>{
         if(!adjustmentGroupMatches(adj.groupe, superGroupeName)) return;
-        if(adj.categorie) return;
+        const target = adjustmentBudgetTarget(adj, superGroupeName);
+        if(target.cat) return;
         if(!isAmorti && adj.amorti) return;
         const amt = adjustmentScopedAmount(adj);
-        if(monthSet.has(adj.month)){
+        // Entrée immédiate : seulement les ajustements sans voyage ; la contrepartie amortie d'un ajustement
+        // de voyage est, elle, bien dans la ligne "Ajustements" (cf. adjustmentBudgetTarget).
+        if(target.voy==="__ajustement__" && monthSet.has(adj.month)){
           const [ay,am] = adj.month.split("-").map(Number);
           items.push({kind:"ajout", date: new Date(ay, (am||1)-1, 1), txnId:null, adjSrcIdx, remarque: adj.remarque||"Ajustement", displayAmount: amt});
         }
@@ -6757,6 +6774,19 @@ function openVoyageTxnSheet(superGroupeName, voyKey, opts){
       const displayAmount = (tr.mode==="yearsplit" ? (t.montant/12) * yearsplitMonthsInPeriod(tr.year, monthSet) : t.montant) * scopeMult;
       items.push({kind:"reel", date: t.date, txnId: t.id, remarque: t.remarque||t.categorie||"—", displayAmount, yearsplit: tr.mode==="yearsplit", yearsplitCount: tr.mode==="yearsplit"?yearsplitMonthsInPeriod(tr.year, monthSet):null});
     });
+    // Ajustements saisis sur ce voyage (cf. adjustmentBudgetTarget) : entrée immédiate sur leur mois.
+    const isAmortiV = cfg.mode==="amorti" && superGroupeName===cfg.mainGroup;
+    if(cfg.mode==="amorti" || cfg.mode==="brut_ajout"){
+      (cfg.adjustments||[]).forEach((adj, adjIdx)=>{
+        if(!adjustmentGroupMatches(adj.groupe, superGroupeName)) return;
+        if(adjustmentBudgetTarget(adj, superGroupeName).voy !== voyKey) return;
+        if(!isAmortiV && adj.amorti) return;
+        const amt = adjustmentScopedAmount(adj);
+        if(!amt || !monthSet.has(adj.month)) return;
+        const [ay,am] = adj.month.split("-").map(Number);
+        items.push({kind:"ajout", date: new Date(ay, (am||1)-1, 1), txnId:null, adjIdx, remarque: (adj.remarque||"Ajustement")+(adj.categorie?" · "+adj.categorie:""), displayAmount: amt});
+      });
+    }
   }
 
   items.sort((a,b)=> b.date - a.date);
@@ -6857,12 +6887,14 @@ function collectGroupTypeItemsDetailed(superGroupeNames, typeFilter, months, bou
     (cfg.adjustments||[]).forEach((adj, adjIdx)=>{
       if(!adjustmentGroupMatches(adj.groupe, name)) return;
       if(!amortiOk && adj.amorti) return; // "Sans amort, avec ajout" : exclut les ajustements amortis
-      const isVoyAdj = !adj.categorie;
+      const target = adjustmentBudgetTarget(adj, name);
+      const isVoyAdj = !target.cat;
       if(typeFilter==="Voyage" && !isVoyAdj) return;
       if((typeFilter==="Income" || typeFilter==="Expense") && isVoyAdj) return;
       const amt = adjustmentScopedAmount(adj);
-      const adjType = isVoyAdj ? null : typeOf(adj.categorie);
-      const sub = multiName ? [adj.categorie||"Ajustements", name].filter(Boolean).join(" · ") : (adj.categorie||"Ajustements");
+      const adjType = isVoyAdj ? null : typeOf(target.cat);
+      const subLabel = target.cat || (target.voy==="__ajustement__" ? "Ajustements" : target.voy);
+      const sub = multiName ? [subLabel, name].filter(Boolean).join(" · ") : subLabel;
       if(monthSet.has(adj.month) && amt){
         if(!typeFilter || typeFilter==="Voyage" || adjType===typeFilter){
           const [ay,am] = adj.month.split("-").map(Number);
