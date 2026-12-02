@@ -91,6 +91,7 @@ svg{width:20px;height:20px;flex:0 0 auto;}
   box-shadow:var(--shadow-1); cursor:pointer;
 }
 .icon-btn:active{background:var(--card-alt);}
+.icon-btn:disabled{opacity:.3;cursor:default;}
 .icon-btn svg{width:20px;height:20px;}
 .sync-spin svg{animation:sf-spin 1s linear infinite;}
 @keyframes sf-spin{to{transform:rotate(360deg);}}
@@ -393,7 +394,6 @@ details.card[open] summary::after{transform:rotate(45deg);}
 }
 .dropzone svg{width:34px;height:34px;color:var(--text-faint);margin-bottom:8px;}
 .dropzone p{margin:4px 0 0;font-size:13.5px;color:var(--text-sub);}
-.dropzone .fname{font-weight:700;color:var(--text);margin-top:8px;font-size:14px;word-break:break-all;}
 .radio-opt{display:flex;align-items:flex-start;gap:12px;padding:14px;border-radius:16px;border:1.5px solid var(--divider);cursor:pointer;}
 .radio-opt + .radio-opt{margin-top:10px;}
 .radio-opt.selected{border-color:var(--primary);background:var(--primary-soft);}
@@ -423,7 +423,7 @@ details.card[open] summary::after{transform:rotate(45deg);}
 .toast.show{opacity:1;bottom:calc(180px + var(--safe-bottom));}
 
 .update-banner{
-  position:fixed;left:50%;bottom:calc(20px + var(--safe-bottom));transform:translateX(-50%) translateY(140%);
+  position:fixed;left:50%;bottom:calc(20px + var(--safe-bottom));transform:translateX(-50%) translateY(calc(100% + 60px));
   background:var(--primary);color:#fff;padding:10px 10px 10px 18px;border-radius:100px;
   font-size:13px;font-weight:600;z-index:85;box-shadow:var(--shadow-2);
   display:flex;align-items:center;gap:10px;transition:transform .3s ease;max-width:90%;
@@ -441,6 +441,62 @@ details.card[open] summary::after{transform:rotate(45deg);}
 
 @media (max-width:360px){
   .app-title{font-size:26px;}
+}
+
+/* ---------- Bureau (navigateur ≥ 1024 px) : navigation latérale, contenu élargi, grilles de cartes,
+   fenêtres centrées. Aucun effet sur téléphone / tablette portrait. ---------- */
+.navbtn.nav-desktop-only{display:none;}
+@media (min-width:1024px){
+  .app{max-width:none;margin:0 0 0 232px;padding:0 28px calc(110px + var(--safe-bottom));}
+  .view{max-width:1360px;}
+  .topbar{padding:24px 4px 10px;max-width:1360px;}
+  .bottomnav{top:0;right:auto;width:232px;max-width:none;margin:0;flex-direction:column;justify-content:flex-start;gap:4px;
+    padding:24px 14px;border-top:none;border-right:1px solid var(--divider);}
+  .navbtn{flex:0 0 auto;flex-direction:row;gap:14px;font-size:14px;padding:12px 16px;justify-content:flex-start;color:var(--text-sub);}
+  .navbtn.active{background:var(--primary-soft);color:var(--primary);}
+  .navbtn.nav-desktop-only{display:flex;}
+  #nav-more{display:none;}
+  .float-bar-wrap{left:232px;bottom:calc(24px + var(--safe-bottom));}
+  .toast{left:calc(50% + 116px);bottom:40px;}
+  .toast.show{bottom:60px;}
+  .update-banner{left:calc(50% + 116px);}
+  /* Fenêtres : centrées plutôt qu'en tiroir bas */
+  .overlay{align-items:center;}
+  .overlay.overlay-large{align-items:center;}
+  .sheet{max-width:640px;border-radius:26px;max-height:88vh;}
+  .sheet-large{max-width:780px;height:88vh;max-height:88vh;border-radius:26px;}
+  .sheet-handle{visibility:hidden;margin-top:6px;}
+  .modal-center{max-width:480px;}
+  /* Grilles de cartes : Comptes, Transactions, Santé, Budget (vue simple) */
+  .acc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px;}
+  .acc-grid .acc-card + .acc-card{margin-top:0;}
+  .acc-tools{max-width:720px;}
+  .card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:12px;align-items:start;}
+  .card-grid > *{margin:0 !important;}
+  .bg-cards-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start;margin:0 0 14px;}
+  .bg-cards-grid > .card{margin:0 !important;}
+  /* Barres de réglages : sur une ligne */
+  .bg-controls{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;}
+  .bg-controls > *{margin:0 !important;}
+  .evo-controls{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;}
+  .evo-controls > *{margin:0 !important;}
+  .period-pill{max-width:520px;}
+  /* Tableaux : colonnes plus larges (la colonne Total figée reste calée sur la largeur du libellé) ; le
+     cadre épouse la largeur du tableau au lieu d'étirer les colonnes sur tout l'écran. */
+  .evo-table-wrap,.bgm-wrap{width:fit-content;max-width:100%;}
+  .evo-table,.bgm-table{min-width:0;}
+  .evo-col-label{width:240px;min-width:240px;max-width:240px;}
+  .evo-col-total{left:240px;width:104px;min-width:104px;max-width:104px;}
+  .evo-col-val{width:96px;min-width:96px;max-width:96px;}
+  .bgm-label-cell{width:220px;min-width:220px;max-width:220px;}
+  .bgm-total-cell{left:220px;width:100px;min-width:100px;max-width:100px;}
+  .bgm-val-cell{width:88px;min-width:88px;max-width:88px;}
+}
+@media (min-width:1024px) and (hover:hover){
+  .navbtn:not(.active):hover{background:var(--card-alt);color:var(--text);}
+  .txn-item:hover,.acc-card:hover{box-shadow:var(--shadow-2);}
+  ::-webkit-scrollbar{width:10px;height:10px;}
+  ::-webkit-scrollbar-thumb{background:var(--divider);border-radius:10px;}
 }
 
 /* ---------- Classes utilitaires (factorisation de styles inline répétés — audit 2026.08.22) ---------- */
@@ -468,6 +524,13 @@ details.card[open] summary::after{transform:rotate(45deg);}
 .u-note-11{font-size:11px;color:var(--text-sub);}
 .u-row-gap8-fixed{display:flex;align-items:center;gap:8px;flex:0 0 auto;}
 .u-desc-sm{font-size:12.5px;color:var(--text-sub);margin-bottom:10px;line-height:1.5;}
+/* Pastille "Période" (Récurrent, Revenus — U.periodPillHtml) */
+.period-pill{display:flex;align-items:center;gap:6px;background:var(--card);border-radius:100px;padding:7px 8px 7px 16px;margin:0 4px 12px;box-shadow:var(--shadow-1);}
+.period-pill-label{font-size:12px;font-weight:700;color:var(--text-sub);flex:0 0 auto;}
+/* Bouton d'outil rond (U.toolBtnHtml) : export, bascules d'affichage ; .on = actif */
+.tool-btn{flex:0 0 auto;display:flex;align-items:center;justify-content:center;min-width:40px;padding:4px 10px;border:none;border-radius:100px;cursor:pointer;background:var(--card-alt);color:var(--text-sub);font-size:11px;font-weight:800;}
+.tool-btn.on{background:var(--primary);color:#fff;}
+.tool-btn svg{width:20px;height:20px;}
 </style>
 </head>
 <body>
@@ -480,7 +543,7 @@ details.card[open] summary::after{transform:rotate(45deg);}
 <script>
 /* Numéro de version : date/heure de production de ce fichier, au format "v AAAA.MM.JJ.HH.MM".
    À mettre à jour à chaque livraison du fichier (affiché sous le titre, cf. buildShell). */
-const APP_VERSION = "v 2026.12.02.12.35";
+const APP_VERSION = "v 2026.12.02.18.00";
 /* ============================================================
    SUIVI FINANCIER — logique application
    ============================================================ */
@@ -550,7 +613,7 @@ function fmtMoneySigned(n){
 
 function decimalsToggleBtnHtml(id){
   const active = moneyDecimals()===2;
-  return `<button type="button" id="${escHtml(id)}" title="${active?'Afficher les montants sans décimales':'Afficher les montants avec 2 décimales'}" style="flex:0 0 auto;display:flex;align-items:center;justify-content:center;padding:4px 10px;border:none;border-radius:100px;font-size:11px;font-weight:800;cursor:pointer;background:${active?'var(--primary)':'var(--card-alt)'};color:${active?'#fff':'var(--text-sub)'};">0,00</button>`;
+  return toolBtnHtml(id, "0,00", active?'Afficher les montants sans décimales':'Afficher les montants avec 2 décimales', active);
 }
 function toggleMoneyDecimals(){
   const s = window.__SF_STORE.settings;
@@ -561,7 +624,7 @@ function toggleMoneyDecimals(){
    onglet), affiché juste à côté du bouton décimales. */
 function hideZeroAccountsBtnHtml(id){
   const active = !!(window.__SF_STORE && window.__SF_STORE.settings && window.__SF_STORE.settings.hideZeroAccounts);
-  return `<button type="button" id="${escHtml(id)}" title="${active?'Afficher les comptes à 0 €':'Masquer les comptes à 0 €'}" style="flex:0 0 auto;display:flex;align-items:center;justify-content:center;padding:4px 10px;border:none;border-radius:100px;font-size:11px;font-weight:800;cursor:pointer;background:${active?'var(--primary)':'var(--card-alt)'};color:${active?'#fff':'var(--text-sub)'};">0€</button>`;
+  return toolBtnHtml(id, "0€", active?'Afficher les comptes à 0 €':'Masquer les comptes à 0 €', active);
 }
 function toggleHideZeroAccounts(){
   const s = window.__SF_STORE.settings;
@@ -886,7 +949,289 @@ function wireHierarchyCheckList(list, selected, onChange, search){
   }
 }
 
+/* ---------------- Libellés de type (source unique) ----------------
+   Singulier : fiche transaction, exports Excel (colonne Type, relue par normType à l'import).
+   Pluriel : filtres, regroupement "Type", puces de filtre. */
+const TYPE_LABEL_FR = {Income:"Revenu", Expense:"Dépense", Transfer:"Transfert"};
+const TYPE_LABELS_FR = {Income:"Revenus", Expense:"Dépenses", Transfer:"Transferts"};
+
+/* ---------------- Clés de mois "AAAA-MM" (source unique) ----------------
+   Toutes les vues manipulent les mois sous forme de clé texte "AAAA-MM" (comparable lexicographiquement). */
+// (année, mois 0-11) -> "AAAA-MM"
+function ymKey(y, m0){ return y+"-"+pad2(m0+1); }
+// Date -> "AAAA-MM"
+function ymOf(d){ return ymKey(d.getFullYear(), d.getMonth()); }
+// Mois courant "AAAA-MM"
+function nowYM(){ return ymOf(new Date()); }
+// Liste continue des clés de from à to inclus (from/to "AAAA-MM", bornes inversées tolérées ; garde 100 ans).
+function ymRange(from, to){
+  if(!from || !to) return [];
+  if(from>to){ const t=from; from=to; to=t; }
+  let [y,m] = from.split("-").map(Number);
+  const [ty,tm] = to.split("-").map(Number);
+  const out = [];
+  let guard = 0;
+  while((y<ty || (y===ty && m<=tm)) && guard<1200){
+    out.push(y+"-"+pad2(m));
+    m++; if(m>12){ m=1; y++; }
+    guard++;
+  }
+  return out;
+}
+// "AAAA-MM" + n mois (n peut être négatif)
+function ymAdd(key, n){
+  let [y,m] = key.split("-").map(Number);
+  m += n;
+  while(m>12){ m-=12; y++; }
+  while(m<1){ m+=12; y--; }
+  return y+"-"+pad2(m);
+}
+
+/* Accumulateur de bornes {min, max} sur des clés de mois : "AAAA-MM" telle quelle, clé d'année "AAAA"
+   ancrée sur décembre (comme les colonnes "année" de Récurrent/Revenus) ; toute autre valeur est ignorée. */
+function ymBounds(){
+  const b = {min:null, max:null, add(k){
+    k = String(k==null ? "" : k);
+    if(/^\d{4}$/.test(k)) k += "-12";
+    if(!/^\d{4}-\d{2}$/.test(k)) return b;
+    if(b.min===null || k<b.min) b.min = k;
+    if(b.max===null || k>b.max) b.max = k;
+    return b;
+  }};
+  return b;
+}
+
+/* ---------------- Petits helpers génériques ---------------- */
+function round2(v){ return Math.round((Number(v)||0)*100)/100; }
+function htmlToText(html){ const d=document.createElement("div"); d.innerHTML = html||""; return d.textContent||""; }
+// Texte -> fragment de nom de fichier ASCII ("Voyage Portugal (23-08)" -> "Voyage_Portugal_23_08")
+function slugify(s, max){
+  return String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"_")
+    .replace(/^_+|_+$/g,"").slice(0, max||60);
+}
+/* Copie un texte dans le presse-papiers — API moderne d'abord (contexte https), repli textarea +
+   execCommand (ex. ouverture en file://). Retourne true/false. */
+async function copyTextToClipboard(text){
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  }catch(e){ /* repli ci-dessous */ }
+  try{
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok;
+  }catch(e2){ return false; }
+}
+
+/* ---------------- État vide commun (Comptes, Transactions…) ----------------
+   opts: {title, text, showImport=true, showDemo=false}. wireEmptyState branche Importer / Données d'exemple. */
+function emptyStateHtml(opts){
+  return `<div class="empty-state">
+    ${ICONS.inbox}
+    <h3>${opts.title}</h3>
+    <p>${opts.text}</p>
+    ${opts.showImport!==false ? `<button class="btn btn-primary" data-empty="import">${ICONS.upload}Importer des données</button>` : ""}
+    ${opts.showDemo ? `<button class="btn btn-ghost" data-empty="demo" style="margin-top:10px;">Charger des données d'exemple</button>` : ""}
+  </div>`;
+}
+function wireEmptyState(container){
+  const b1 = container.querySelector('[data-empty="import"]');
+  if(b1) b1.onclick = ()=>window.__SF_IMPORT.open();
+  const b2 = container.querySelector('[data-empty="demo"]');
+  if(b2) b2.onclick = ()=>{
+    const APP = window.__SF_APP;
+    const demo = window.__SF_DATA.generateDemoData(260);
+    const stats = window.__SF_DATA.importTxns(demo, "replace");
+    APP.refreshCurrentTab();
+    window.__SF_STORE.saveTransactions().then(ok=>{
+      APP.showToast(ok ? "Données d'exemple chargées ("+stats.added+" transactions)" : "Chargé, mais la sauvegarde a échoué");
+    });
+  };
+}
+
+/* ---------------- Sélecteur de mois : zone tactile + pastille "Période" ----------------
+   Zone de toucher d'un champ mois : toute la zone ouvre le sélecteur natif (input.showPicker), au lieu de
+   dépendre d'un toucher précis sur le petit champ. Un bouton ✕ (.u-period-undef-btn) garde son rôle.
+   Repli focus()+click() si showPicker est indisponible ; exceptions ignorées. */
+function openMonthPicker(input){
+  if(!input) return;
+  try{ if(typeof input.showPicker==="function"){ input.showPicker(); return; } }catch(e){ return; }
+  try{ input.focus(); input.click(); }catch(e){}
+}
+function wireMonthTapZone(zone){
+  if(!zone) return;
+  const input = zone.querySelector('input[type="month"]');
+  if(!input) return;
+  zone.onclick = (e)=>{
+    if(e.target.closest(".u-period-undef-btn")) return;
+    openMonthPicker(input);
+  };
+}
+/* Pastille "Période  début → fin" (Récurrent, Revenus) : ids <prefix>-from / <prefix>-to. wirePeriodPill
+   branche les zones tactiles et applique la règle commune : valeur vide ignorée, début > fin => l'autre
+   borne suit ; cfg.periodFrom/periodTo mis à jour, réglages sauvegardés, puis onChange(). */
+function periodPillHtml(prefix, from, to){
+  return `<div class="period-pill">
+      <span class="period-pill-label">Période</span>
+      <span class="u-month-zone" id="${prefix}-from-zone"><input type="month" id="${prefix}-from" value="${escHtml(from||'')}" class="u-tab-btn"></span>
+      <span class="u-faint-fixed">→</span>
+      <span class="u-month-zone" id="${prefix}-to-zone"><input type="month" id="${prefix}-to" value="${escHtml(to||'')}" class="u-tab-btn"></span>
+    </div>`;
+}
+function wirePeriodPill(prefix, cfg, onChange){
+  ["from","to"].forEach(k=>{
+    wireMonthTapZone(document.getElementById(prefix+"-"+k+"-zone"));
+    const input = document.getElementById(prefix+"-"+k);
+    if(!input) return;
+    input.onchange = (e)=>{
+      if(k==="from"){
+        cfg.periodFrom = e.target.value || cfg.periodFrom;
+        if(cfg.periodFrom>cfg.periodTo) cfg.periodTo = cfg.periodFrom;
+      } else {
+        cfg.periodTo = e.target.value || cfg.periodTo;
+        if(cfg.periodTo<cfg.periodFrom) cfg.periodFrom = cfg.periodTo;
+      }
+      window.__SF_STORE.saveSettings();
+      onChange();
+    };
+  });
+}
+/* Pastille "⬇ Excel" (même rendu que les pastilles d'affichage .txn-view-pill) : Transactions, Santé,
+   Évolution, Récurrent, Revenus. */
+function expandPillHtml(id, expanded){
+  return `<button type="button" class="txn-view-pill" id="${escHtml(id)}">
+      <span style="display:flex;transform:rotate(${expanded?90:-90}deg);">${ICONS.arrowLeft}</span>
+      <span>${expanded?"Tout replier":"Tout déplier"}</span>
+    </button>`;
+}
+function exportPillHtml(id, title){
+  return `<button type="button" class="txn-view-pill" id="${escHtml(id)}" title="${escHtml(title||'Exporter en Excel')}">${ICONS.download}<span>Excel</span></button>`;
+}
+
+/* ---------------- Bouton d'outil rond (export, bascules d'affichage) ----------------
+   Même rendu partout (classe .tool-btn, état actif .on) : Comptes, Transactions, Budget, Évolution,
+   Récurrent, Revenus, Santé. content = icône SVG ou court texte. */
+function toolBtnHtml(id, content, title, on, extraStyle){
+  return `<button type="button" class="tool-btn${on?' on':''}" id="${escHtml(id)}" title="${escHtml(title||'')}" aria-label="${escHtml(title||'')}"${extraStyle?` style="${extraStyle}"`:''}>${content}</button>`;
+}
+function exportBtnHtml(id, title){ return toolBtnHtml(id, ICONS.download, title||"Exporter en Excel"); }
+
+/* ---------------- Cellule de valeur des tableaux Évolution / Récurrent / Revenus ----------------
+   Rendu unique "<td class=evo-col-val evo-val-cell …>" (cls = classes de colonne, ex. "evo-col-total" ou
+   "recur-year-col") ; data-v porte la valeur brute pour l'export Excel (exportTableExcel). */
+function valCellHtml(v, opts){
+  opts = opts || {};
+  const fmt = opts.fmt || fmtWholeSigned;
+  const base = opts.total ? "evo-col-total" : "evo-col-val";
+  return `<td class="${base} evo-val-cell ${opts.cls||''} ${signClass(v)}" data-v="${round2(v)}" ${opts.attrs||''}>${v ? fmt(v) : "—"}</td>`;
+}
+
+/* ================= EXPORT EXCEL (source unique) =================
+   Tous les exports passent par makeSheet / downloadWorkbook :
+   spec = {name, rows (1re ligne = en-têtes), dateCols?, textCols?, moneyCols?, widths?}
+   - dateCols : cellules Date -> format jj/mm/aaaa ; textCols : format Texte (@) ;
+   - moneyCols : nombres -> format "# ##0 €" (sans décimale, comme à l'écran) ;
+   - widths : largeurs de colonnes (caractères). */
+const XL_MONEY_FMT = '#,##0" €";-#,##0" €";0" €"';
+function makeSheet(spec){
+  const rows = spec.rows;
+  const ws = XLSX.utils.aoa_to_sheet(rows, {cellDates:true});
+  const n = rows.length-1;
+  (spec.dateCols||[]).forEach(c=> setDateColumnFormat(ws, c, 1, n));
+  (spec.textCols||[]).forEach(c=> setTextColumnFormat(ws, c, 1, n));
+  (spec.moneyCols||[]).forEach(c=>{
+    for(let r=1; r<=n; r++){
+      const cell = ws[XLSX.utils.encode_cell({r, c})];
+      if(cell && cell.t==="n") cell.z = XL_MONEY_FMT;
+    }
+  });
+  if(spec.widths) ws["!cols"] = spec.widths.map(w=>({wch:w}));
+  return ws;
+}
+function buildWorkbook(specs){
+  const wb = XLSX.utils.book_new();
+  specs.forEach(s=> XLSX.utils.book_append_sheet(wb, makeSheet(s), s.name));
+  return wb;
+}
+/* Télécharge un classeur : "<fileBase>_AAAA-MM-JJ.xlsx". wbOrSpecs = classeur SheetJS ou liste de specs.
+   Retourne false (avec message) si SheetJS est absent. */
+function downloadWorkbook(wbOrSpecs, fileBase){
+  const APP = window.__SF_APP;
+  if(!xlsxAvailable()){ APP.showToast(XLSX_MISSING_MSG); return false; }
+  const wb = Array.isArray(wbOrSpecs) ? buildWorkbook(wbOrSpecs) : wbOrSpecs;
+  XLSX.writeFile(wb, fileBase+"_"+toISO(new Date())+".xlsx");
+  APP.showToast("Export Excel généré");
+  return true;
+}
+/* Colonnes "Transactions" des exports (identiques à celles de l'import, §1.1 : un export peut être retouché
+   puis réimporté). Date = vraie cellule date (colonne 0). */
+const TXN_XLSX_HEADER = ["Date","Type","Montant","Catégorie","Personne","Compte","Compte cible","Groupe","Remarque"];
+function txnXlsxRow(t){
+  return [t.date, TYPE_LABEL_FR[t.type]||t.type, t.montant, t.categorie||"", t.personne||"", t.compte||"", t.compteCible||"", t.groupe||"", t.remarque||""];
+}
+/* Feuille "Infos" standard : [[clé, valeur], …] (+ date d'export ajoutée automatiquement). */
+function infoSheetSpec(pairs){
+  const rows = [["Paramètre","Valeur"]].concat(pairs).concat([["Exporté le", new Date()]]);
+  return {name:"Infos", rows, widths:[22,60], dateCols:[1]};
+}
+/* Export générique d'un tableau Évolution / Récurrent / Revenus tel qu'affiché (colonnes et valeurs de
+   l'écran, lignes repliées comprises). Niveau de chaque ligne : attribut data-xl-level (0, 1, 2…) s'il est
+   présent, sinon .evo-total-row = Total, .evo-section-row = niveau 0, autre ligne = détail. Valeurs : data-v
+   (cf. valCellHtml). Colonnes : Ligne (Total / Sous-total / Détail) · un niveau par entrée de levelNames ·
+   Libellé · colonnes de l'écran.
+   opts: {fileBase, sheetName, info:[[clé, valeur]], levelNames:["Section", …]} */
+function exportTableExcel(table, opts){
+  if(!table){ window.__SF_APP.showToast("Rien à exporter"); return; }
+  opts = opts || {};
+  const valueHeads = Array.from(table.querySelectorAll("thead th")).slice(1).map(th=> (th.dataset.xl || th.textContent).trim());
+  const levelNames = opts.levelNames || ["Section"];
+  const nLevels = levelNames.length;
+  const rows = [["Ligne"].concat(levelNames, ["Libellé"], valueHeads)];
+  let path = [];
+  table.querySelectorAll("tbody tr").forEach(tr=>{
+    const cells = Array.from(tr.querySelectorAll("td"));
+    if(!cells.length) return;
+    const label = cells[0].textContent.replace(/^▸\s*/,"").trim();
+    const vals = cells.slice(1).map(td=>{
+      if(td.dataset.v!=null && td.dataset.v!=="") return Number(td.dataset.v);
+      const t = td.textContent.trim();
+      return t==="—" ? 0 : t;
+    });
+    const pad = arr=> levelNames.map((_,i)=> arr[i]||"");
+    let line;
+    if(tr.classList.contains("evo-total-row")){
+      line = ["Total"].concat(pad([]), [label]);
+    } else if(tr.dataset.xlLevel!=null || tr.classList.contains("evo-section-row")){
+      const lvl = Math.min(Number(tr.dataset.xlLevel||0), nLevels-1);
+      path = path.slice(0, lvl); path[lvl] = label;
+      line = ["Sous-total"].concat(pad(path), [""]);
+    } else {
+      line = ["Détail"].concat(pad(path), [label]);
+    }
+    rows.push(line.concat(vals));
+  });
+  const first = 2 + nLevels;
+  const specs = [{name: opts.sheetName||"Tableau", rows,
+    moneyCols: valueHeads.map((_,i)=> first+i),
+    widths: [11].concat(levelNames.map(()=>22), [30], valueHeads.map(()=>13))}];
+  if(opts.info) specs.push(infoSheetSpec(opts.info));
+  downloadWorkbook(specs, opts.fileBase||"export");
+}
+
 window.__SF_UTILS = {ICONS,normalize,escHtml,fmtMoney,fmtMoneySigned,MONTHS_FR,MONTHS_FR_SHORT,DAYS_FR,pad2,toISO,
+  TYPE_LABEL_FR,TYPE_LABELS_FR,ymKey,ymOf,nowYM,ymRange,ymAdd,ymBounds,round2,htmlToText,slugify,copyTextToClipboard,
+  emptyStateHtml,wireEmptyState,toolBtnHtml,exportBtnHtml,exportPillHtml,expandPillHtml,valCellHtml,
+  openMonthPicker,wireMonthTapZone,periodPillHtml,wirePeriodPill,
+  makeSheet,buildWorkbook,downloadWorkbook,infoSheetSpec,exportTableExcel,TXN_XLSX_HEADER,txnXlsxRow,
   fmtDateLong,fmtDateShort,fmtMonthYear,debounce,uid,parseDateValue,computeTransform,normType,baseGroupe,baseRemarque,
   decimalsToggleBtnHtml,toggleMoneyDecimals,hideZeroAccountsBtnHtml,toggleHideZeroAccounts,isZeroBalance,enableDragScroll,
   alignToCanon,transactionFieldCanon,valueListCanon,XLSX_MISSING_MSG,xlsxAvailable,
@@ -1864,22 +2209,18 @@ const Filters = {
       const pDisplay = getPersonneDisplay(t);
       if(!this.personnes.has(pDisplay) && !this.personnes.has(t.personne)) return false;
     }
-    if(this.groupes.size){
-      const gDisplay = getGroupeDisplay(t);
-      const gBase = t.groupeBase || U.baseGroupe(t.groupe);
-      if(!this.groupes.has(gDisplay) && !this.groupes.has(gBase) && !this.groupes.has(t.groupe)) return false;
-    }
+    if(this.groupes.size && !groupFilterMatches(this.groupes, t.groupe, t.groupeBase)) return false;
     if(this.comptes.size){
       const inCompte = this.comptes.has(t.compte) || (t.compteCible && this.comptes.has(t.compteCible));
       if(!inCompte) return false;
     }
     if(this.moisIndiques.size){
-      const key = t.date.getFullYear()+"-"+U.pad2(t.date.getMonth()+1);
+      const key = U.ymOf(t.date);
       if(!this.moisIndiques.has(key)) return false;
     }
     if(this.moisCalcules.size){
       const ym = getCalcMonthYM(t);
-      const key = ym.y+"-"+U.pad2(ym.m+1);
+      const key = U.ymKey(ym.y, ym.m);
       if(!this.moisCalcules.has(key)) return false;
     }
     if(this.search){
@@ -1914,6 +2255,13 @@ function getGroupeDisplay(t){
   // Si aucune règle de groupe de groupe ne s'applique, on conserve le libellé complet
   // (avec la date entre parenthèses) plutôt que de le remplacer par le nom de base seul.
   return rule ? rule.superGroupe : t.groupe;
+}
+/* Un filtre Groupe (liste hiérarchique U.hierarchyCheckListHtml : en-têtes = groupes de groupe, enfants =
+   libellés complets) retient-il ce groupe ? Teste le groupe de groupe résolu, le libellé complet et le nom
+   de base — règle unique des filtres Transactions, Santé et Revenus. */
+function groupFilterMatches(selected, groupe, groupeBase){
+  const t = {groupe, groupeBase};
+  return selected.has(getGroupeDisplay(t)) || selected.has(groupe) || selected.has(groupeBase || U.baseGroupe(groupe||""));
 }
 /* Période (= groupe de groupe) d'une transaction, pour le regroupement "Période" de l'onglet Transactions.
    Contrairement à getGroupeDisplay() ci-dessus — qui replie sur le libellé complet du groupe quand aucune
@@ -2076,6 +2424,28 @@ function getCalcMonthYM(t){
   if(t.transform && t.transform.mode==="month"){ return {y:t.transform.year, m:t.transform.month}; }
   return {y:t.date.getFullYear(), m:t.date.getMonth()};
 }
+/* Mois ("AAAA-MM") et poids d'une transaction selon la base de mois — source unique du Budget
+   (voyageTxnMonths) et de l'Évolution (tableau + feuille de détail) :
+   - basis "reel" : mois réel ;
+   - sinon (mois calculé) : mois voyage forcé d'un groupe de type Voyage > remarque "AA-MM" > remarque
+     "AAAA" (12 × 1/12) > mois réel.
+   getCalcMonthYM applique la même priorité, sans éclater les "AAAA" (regroupement/filtre "Mois calculé"). */
+function txnMonthWeights(t, basis){
+  if(basis!=="reel"){
+    if(getGroupKind(t.groupe)==="voyage"){
+      const forced = getGroupVoyageMonth(t.groupe);
+      if(forced) return [{ym:String(forced), weight:1}];
+    }
+    const tr = t.transform;
+    if(tr && tr.mode==="month") return [{ym:U.ymKey(tr.year, tr.month), weight:1}];
+    if(tr && tr.mode==="yearsplit"){
+      const arr = [];
+      for(let m=0;m<12;m++) arr.push({ym:U.ymKey(tr.year, m), weight:1/12});
+      return arr;
+    }
+  }
+  return [{ym:U.ymOf(t.date), weight:1}];
+}
 /* Date de début/fin d'un groupe (clé = libellé littéral complet si disponible, sinon nom de base) —
    utilisée pour calculer le nombre de jours et les moyennes par jour (coûts, revenus, total). */
 function getGroupDateRange(key){
@@ -2237,7 +2607,7 @@ function dimDisplayValue(t, dim){
   return t[dim] || "(Non renseigné)";
 }
 
-const TYPE_LABELS_FR = {Income:"Revenus", Expense:"Dépenses", Transfer:"Transferts"};
+const TYPE_LABELS_FR = U.TYPE_LABELS_FR;
 
 function monthKeyLabel(key){
   const parts = String(key).split("-");
@@ -2329,7 +2699,7 @@ function distinctMonths(transactions, mode){
     } else {
       y=t.date.getFullYear(); m=t.date.getMonth();
     }
-    const key = y+"-"+U.pad2(m+1);
+    const key = U.ymKey(y, m);
     if(!map.has(key)){
       map.set(key, {label: U.fmtMonthYearCap(y,m), sortVal: y*12+m, count:0});
     }
@@ -2390,24 +2760,11 @@ function buildEvolutionIndex(dimension, monthBasis){
     if(!sec.items.has(key)) sec.items.set(key, {key, label, values: new Map()});
     return sec.items.get(key);
   }
-  function addAmt(item, year, month, amt){
-    const ym = year+"-"+U.pad2(month+1);
-    item.values.set(ym, (item.values.get(ym)||0)+amt);
-  }
-  /* Réparti un montant sur un ou plusieurs mois selon "reel"/"transformee" (yearsplit -> 1/12e par mois) */
+  /* Répartit un montant sur un ou plusieurs mois selon la base (txnMonthWeights : yearsplit -> 1/12e par mois) */
   function distribute(item, t, amt){
-    if(monthBasis==="reel"){
-      addAmt(item, t.date.getFullYear(), t.date.getMonth(), amt);
-      return;
-    }
-    const tr = t.transform;
-    if(tr.mode==="yearsplit"){
-      for(let m=0;m<12;m++) addAmt(item, tr.year, m, amt/12);
-    } else if(tr.mode==="month"){
-      addAmt(item, tr.year, tr.month, amt);
-    } else {
-      addAmt(item, t.date.getFullYear(), t.date.getMonth(), amt);
-    }
+    txnMonthWeights(t, monthBasis).forEach(({ym, weight})=>{
+      item.values.set(ym, (item.values.get(ym)||0) + (weight===1 ? amt : amt/12));
+    });
   }
   const catTypeMap = dimension==="categorie" ? classifyCategoryTypes(Store.transactions) : null;
 
@@ -2511,7 +2868,7 @@ function sectionYearValue(section, year){
   let s=0; section.items.forEach(it=> s+=itemYearValue(it, year)); return s;
 }
 function itemMonthValue(item, year, month){
-  return item.values.get(year+"-"+U.pad2(month+1)) || 0;
+  return item.values.get(U.ymKey(year, month)) || 0;
 }
 function sectionMonthValue(section, year, month){
   let s=0; section.items.forEach(it=> s+=itemMonthValue(it, year, month)); return s;
@@ -2534,7 +2891,7 @@ function itemCumulativeYearValue(item, year){ return itemCumulativeThrough(item,
 function sectionCumulativeYearValue(section, year){
   let s=0; section.items.forEach(it=> s+=itemCumulativeYearValue(it, year)); return s;
 }
-function itemCumulativeMonthValue(item, year, month){ return itemCumulativeThrough(item, year+"-"+U.pad2(month+1)); }
+function itemCumulativeMonthValue(item, year, month){ return itemCumulativeThrough(item, U.ymKey(year, month)); }
 function sectionCumulativeMonthValue(section, year, month){
   let s=0; section.items.forEach(it=> s+=itemCumulativeMonthValue(it, year, month)); return s;
 }
@@ -2561,12 +2918,12 @@ function buildRecurringIndex(periodFrom, periodTo, groupFilter){
   }
   Store.transactions.forEach(t=>{
     if(t.type==="Transfer") return;
-    if(groupFilter && !groupFilter.has(t.groupeBase || U.baseGroupe(t.groupe)) && !groupFilter.has(getGroupeDisplay(t))) return;
+    if(groupFilter && !groupFilterMatches(groupFilter, t.groupe, t.groupeBase)) return;
     const tr = t.transform;
     if(!tr || tr.mode==="same") return;
     let ymKey=null, yearKey=null;
     if(tr.mode==="month"){
-      ymKey = tr.year+"-"+U.pad2(tr.month+1);
+      ymKey = U.ymKey(tr.year, tr.month);
       if(ymKey<periodFrom || ymKey>periodTo) return;
     } else { // yearsplit
       yearKey = String(tr.year);
@@ -2584,6 +2941,17 @@ function buildRecurringIndex(periodFrom, periodTo, groupFilter){
   sectionList.forEach(s=> s.items.sort((a,b)=> a.label.localeCompare(b.label, 'fr', {sensitivity:'base'})));
   sectionList.sort((a,b)=> Math.abs(recurringSectionTotal(b))-Math.abs(recurringSectionTotal(a)));
   return {sections: sectionList};
+}
+/* Ajoute à un accumulateur U.ymBounds les mois des transactions récurrentes (remarque "AA-MM" -> ce mois,
+   "AAAA" -> décembre) : période par défaut de Récurrent et de Revenus. */
+function addRecurringBounds(b){
+  Store.transactions.forEach(t=>{
+    if(t.type==="Transfer") return;
+    const tr = t.transform;
+    if(!tr || tr.mode==="same") return;
+    b.add(tr.mode==="month" ? U.ymKey(tr.year, tr.month) : String(tr.year));
+  });
+  return b;
 }
 function recurringItemTotal(item){
   let s=0; item.values.forEach(v=>s+=v); item.yearValues.forEach(v=>s+=v); return s;
@@ -2605,28 +2973,25 @@ function recurringSectionYearLumpValue(section, year){
 function recurringColumns(evoIndex, periodFrom, periodTo){
   const yearsWithLump = new Set();
   evoIndex.sections.forEach(sec=> sec.items.forEach(it=> it.yearValues.forEach((v,y)=> yearsWithLump.add(y))));
-  const [fy,fm] = periodFrom.split("-").map(Number);
-  const [ty,tm] = periodTo.split("-").map(Number);
   const cols = [];
-  let y=fy, m=fm, guard=0;
-  while((y<ty || (y===ty && m<=tm)) && guard<1200){
-    cols.push({type:"month", year:y, month:m-1, ym:y+"-"+U.pad2(m)});
+  if(!periodFrom || !periodTo || periodFrom>periodTo) return cols;
+  U.ymRange(periodFrom, periodTo).forEach(ym=>{
+    const [y,m] = ym.split("-").map(Number);
+    cols.push({type:"month", year:y, month:m-1, ym});
     if(m===12 && yearsWithLump.has(String(y))) cols.push({type:"year", year:y});
-    m++; if(m>12){m=1;y++;}
-    guard++;
-  }
+  });
   return cols;
 }
 
 window.__SF_AGG = {applyFilters, distinctValues, distinctMonths, computeAccountBalances, computeTotals,
-  getGroupeDisplay, distinctValuesGroupeDisplay, distinctBaseGroupes, distinctFullGroupes, groupeHierarchyFull, groupeHierarchyChrono, findGroupAliasRule,
+  getGroupeDisplay, groupFilterMatches, distinctValuesGroupeDisplay, distinctBaseGroupes, distinctFullGroupes, groupeHierarchyFull, groupeHierarchyChrono, findGroupAliasRule,
   labelResolvesToSuperGroupe,
   getPersonneDisplay, distinctBasePersonnes, personneHierarchy, findPersonAliasRule, getSuperPersonneForBase,
-  getAccountTypeDisplay, getAccountAcronym, getGroupKind, getGroupVoyageMonth, getGroupDateRange, GROUP_DATE_TODAY_SENTINEL, resolveGroupDateToValue, getGroupStartDate, groupStartDatesMap, groupLabelSuffix, parseGroupSuffixDate, getCalcMonthYM,
+  getAccountTypeDisplay, getAccountAcronym, getGroupKind, getGroupVoyageMonth, getGroupDateRange, GROUP_DATE_TODAY_SENTINEL, resolveGroupDateToValue, getGroupStartDate, groupStartDatesMap, groupLabelSuffix, parseGroupSuffixDate, getCalcMonthYM, txnMonthWeights,
   classifyCategoryTypes, distinctValuesCategorieSorted, dimDisplayValue,
   buildEvolutionIndex, itemTotalValue, sectionTotalValue, itemYearValue, sectionYearValue, itemMonthValue, sectionMonthValue, evolutionYearsList,
   itemCumulativeYearValue, sectionCumulativeYearValue, itemCumulativeMonthValue, sectionCumulativeMonthValue,
-  buildRecurringIndex, recurringItemTotal, recurringSectionTotal, recurringItemMonthValue, recurringSectionMonthValue,
+  buildRecurringIndex, addRecurringBounds, recurringItemTotal, recurringSectionTotal, recurringItemMonthValue, recurringSectionMonthValue,
   recurringItemYearLumpValue, recurringSectionYearLumpValue, recurringColumns};
 })();
 (function(){
@@ -2642,16 +3007,12 @@ let txnGroupsShown = 20; // nombre de groupes affichés (tous modes confondus, c
 let txnPerGroupShown = {}; // groupKey -> nombre d'éléments affichés au sein de ce groupe
 let txnFullyShownGroup = null; // clé du groupe actuellement en "Afficher tout" (un seul à la fois, perf)
 let txnOpenGroups = new Map(); // clé de groupe -> true/false (dépassement individuel du réglage "tout déplier/replier")
-let pendingImport = null; // {txns, skipped, total, fileName, isJson}
 let detailTxnId = null;
 let txnNavActive = null; // {prev(), next()} exposé par la fiche transaction quand elle a une liste de
   // navigation (prev/suiv) ; lu par le listener clavier global ; remis à null par closeOverlay("overlay-detail")
 
-const DIM_FIELD = {groupe:"groupe", categorie:"categorie", personne:"personne", compte:"compte"};
-const DIM_LABEL = {groupe:"Groupe", categorie:"Catégorie", personne:"Personne", compte:"Compte"};
 const GROUPBY_LABEL = {compte:"Compte", type_compte:"Type de compte", day:"Jour", month_indiquee:"Mois indiqué", month_transformee:"Mois calculé",
   groupe:"Groupe", periode:"Période", categorie:"Catégorie", personne:"Personne", groupe_personnes:"Groupe de personnes", type:"Type"};
-const PALETTE = ["#1259D6","#1A9E63","#E4402E","#8A5CF6","#E8A93B","#26A6C9","#D6478B","#6E7A8A","#5FBF7A","#B4772B","#3C6E71","#9B4DCA"];
 
 function resetTxnPagination(){ txnGroupsShown = 20; txnPerGroupShown = {}; txnFullyShownGroup = null; txnOpenGroups = new Map(); }
 
@@ -2708,6 +3069,7 @@ function buildShell(){
       <button class="navbtn" data-tab="budget">${ICONS.budget}<span>Budget</span></button>
       <button class="navbtn" data-tab="evolution">${ICONS.trend}<span>Évolution</span></button>
       <button class="navbtn" data-tab="recurrent">${ICONS.refreshCw}<span>Récurrent</span></button>
+      ${MORE_TABS.map(t=>`<button class="navbtn nav-desktop-only" data-tab="${t.key}">${t.icon()}<span>${U.escHtml(t.label)}</span></button>`).join("")}
       <button class="navbtn" id="nav-more" title="Plus">${ICONS.moreHorizontal}<span>Plus</span></button>
     </div>
 
@@ -2769,27 +3131,14 @@ function buildShell(){
   });
   document.getElementById("nav-more").onclick = ()=> openMoreMenu();
 
-  document.getElementById("overlay-filter").onclick = (e)=>{ if(e.target.id==="overlay-filter") closeOverlay("overlay-filter"); };
-  document.getElementById("overlay-dispmenu").onclick = (e)=>{ if(e.target.id==="overlay-dispmenu") closeOverlay("overlay-dispmenu"); };
-  document.getElementById("overlay-import").onclick = (e)=>{ if(e.target.id==="overlay-import") closeOverlay("overlay-import"); };
-  document.getElementById("overlay-menu").onclick = (e)=>{ if(e.target.id==="overlay-menu") closeOverlay("overlay-menu"); };
-  document.getElementById("overlay-sync").onclick = (e)=>{ if(e.target.id==="overlay-sync") closeOverlay("overlay-sync"); };
-  document.getElementById("overlay-more").onclick = (e)=>{ if(e.target.id==="overlay-more") closeOverlay("overlay-more"); };
-  document.getElementById("overlay-detail").onclick = (e)=>{ if(e.target.id==="overlay-detail") closeOverlay("overlay-detail"); };
-  document.getElementById("overlay-confirm").onclick = (e)=>{ if(e.target.id==="overlay-confirm") closeOverlay("overlay-confirm"); };
-  document.getElementById("overlay-groupmgr").onclick = (e)=>{ if(e.target.id==="overlay-groupmgr") closeOverlay("overlay-groupmgr"); };
-  document.getElementById("overlay-personmgr").onclick = (e)=>{ if(e.target.id==="overlay-personmgr") closeOverlay("overlay-personmgr"); };
-  document.getElementById("overlay-accttype").onclick = (e)=>{ if(e.target.id==="overlay-accttype") closeOverlay("overlay-accttype"); };
-  document.getElementById("overlay-catmgr").onclick = (e)=>{ if(e.target.id==="overlay-catmgr") closeOverlay("overlay-catmgr"); };
-  document.getElementById("overlay-santesettings").onclick = (e)=>{ if(e.target.id==="overlay-santesettings") closeOverlay("overlay-santesettings"); };
-  document.getElementById("overlay-picker").onclick = (e)=>{ if(e.target.id==="overlay-picker") closeOverlay("overlay-picker"); };
-  document.getElementById("overlay-revmgr").onclick = (e)=>{
-    if(e.target.id==="overlay-revmgr"){
-      closeOverlay("overlay-revmgr");
-      if(window.__SF_VIEWS.renderRevenus) window.__SF_VIEWS.renderRevenus();
-    }
-  };
-  document.getElementById("overlay-revfilter").onclick = (e)=>{ if(e.target.id==="overlay-revfilter") closeOverlay("overlay-revfilter"); };
+  // Fermeture de toute fenêtre au clic sur son fond (overlay-revmgr re-rend en plus l'onglet Revenus).
+  document.querySelectorAll("#app > .overlay").forEach(ov=>{
+    ov.onclick = (e)=>{
+      if(e.target!==ov) return;
+      closeOverlay(ov.id);
+      if(ov.id==="overlay-revmgr" && window.__SF_VIEWS.renderRevenus) window.__SF_VIEWS.renderRevenus();
+    };
+  });
 
   // Navigation clavier (flèches gauche/droite) entre transactions dans la fiche détail, quand elle a été
   // ouverte avec un contexte de liste (cf. txnNavActive, posé par renderTxnDetail). Un seul listener global
@@ -2968,8 +3317,7 @@ window.__SF_APP = {
          get txnOpenGroups(){return txnOpenGroups;},
          get detailTxnId(){return detailTxnId;}, set detailTxnId(v){detailTxnId=v;},
          get txnNavActive(){return txnNavActive;}, set txnNavActive(v){txnNavActive=v;}},
-  DIM_FIELD, DIM_LABEL, GROUPBY_LABEL, PALETTE,
-  pendingImportRef:{get(){return pendingImport;}, set(v){pendingImport=v;}}
+  GROUPBY_LABEL
 };
 })();
 (function(){
@@ -2981,28 +3329,7 @@ const APP = window.__SF_APP;
 const ICONS = U.ICONS;
 const DATA = window.__SF_DATA;
 
-function emptyStateHtml(opts){
-  return `<div class="empty-state">
-    ${ICONS.inbox}
-    <h3>${opts.title}</h3>
-    <p>${opts.text}</p>
-    ${opts.showImport!==false ? `<button class="btn btn-primary" id="empty-import-btn">${ICONS.upload}Importer des données</button>` : ""}
-    ${opts.showDemo ? `<button class="btn btn-ghost" id="empty-demo-btn" style="margin-top:10px;">Charger des données d'exemple</button>` : ""}
-  </div>`;
-}
-function wireEmptyState(container){
-  const b1 = container.querySelector("#empty-import-btn");
-  if(b1) b1.onclick = ()=>window.__SF_IMPORT.open();
-  const b2 = container.querySelector("#empty-demo-btn");
-  if(b2) b2.onclick = ()=>{
-    const demo = window.__SF_DATA.generateDemoData(260);
-    const stats = window.__SF_DATA.importTxns(demo, "replace");
-    APP.refreshCurrentTab();
-    window.__SF_STORE.saveTransactions().then(ok=>{
-      APP.showToast(ok ? "Données d'exemple chargées ("+stats.added+" transactions)" : "Chargé, mais la sauvegarde a échoué");
-    });
-  };
-}
+const emptyStateHtml = U.emptyStateHtml, wireEmptyState = U.wireEmptyState;
 
 function txnTypeClass(t){ return t.type==="Income"?"inc":(t.type==="Transfer"?"trf":"exp"); }
 function txnTitle(t){
@@ -3053,12 +3380,12 @@ function getGroupInfo(t, groupBy){
   }
   if(groupBy==="month_indiquee"){
     const y=t.date.getFullYear(), m=t.date.getMonth();
-    return {key:y+"-"+U.pad2(m+1), label:U.fmtMonthYearCap(y,m), sortVal:y*12+m};
+    return {key:U.ymKey(y, m), label:U.fmtMonthYearCap(y,m), sortVal:y*12+m};
   }
   if(groupBy==="month_transformee"){
     const ym = AGG.getCalcMonthYM(t);
     const y=ym.y, m=ym.m;
-    return {key:"t"+y+"-"+U.pad2(m+1), label:U.fmtMonthYearCap(y,m), sortVal:y*12+m};
+    return {key:"t"+U.ymKey(y, m), label:U.fmtMonthYearCap(y,m), sortVal:y*12+m};
   }
   // dimension-based grouping: groupe / categorie / compte / personne
   const v = AGG.dimDisplayValue(t, groupBy);
@@ -3085,8 +3412,9 @@ function computeTxnGroups(filtered, groupBy){
   if(isChrono){
     arr.sort((a,b)=> b.sortVal - a.sortVal);
   } else if(groupBy==="categorie"){
-    // Range catégorie par Revenu puis Dépense, puis ordre alphabétique
-    const typeMap = AGG.classifyCategoryTypes(filtered);
+    // Range catégorie par Revenu puis Dépense, puis ordre alphabétique — type déterminé sur TOUTES les
+    // transactions (comme le filtre Catégorie, le Budget et l'Évolution), pas sur la sélection filtrée.
+    const typeMap = AGG.classifyCategoryTypes(Store.transactions);
     arr.sort((a,b)=>{
       const ka = typeMap.get(a.key) || "Expense", kb = typeMap.get(b.key) || "Expense";
       if(ka!==kb) return ka==="Income" ? -1 : 1;
@@ -3139,10 +3467,10 @@ function renderTransactions(){
         ${ICONS.layers}<span>${U.escHtml(APP.GROUPBY_LABEL[groupBy])}</span>
         <span class="tvp-chev" style="display:flex;transform:rotate(180deg);">${ICONS.arrowLeft}</span>
       </button>
-      <button type="button" class="txn-view-pill" id="txn-expand-toggle">
-        <span style="display:flex;transform:rotate(${allExpanded?90:-90}deg);">${ICONS.arrowLeft}</span>
-        <span>${allExpanded?"Tout replier":"Tout déplier"}</span>
-      </button>
+      <span style="display:flex;gap:6px;">
+        ${filtered.length ? U.exportPillHtml("txn-export-btn", "Exporter les transactions affichées en Excel") : ""}
+        ${U.expandPillHtml("txn-expand-toggle", allExpanded)}
+      </span>
     </div>
   </div>`;
 
@@ -3153,7 +3481,7 @@ function renderTransactions(){
     return;
   }
 
-  html += `<div class="section" id="txn-list-section" style="padding-left:12px;padding-right:12px;"></div>
+  html += `<div class="section card-grid" id="txn-list-section" style="padding-left:12px;padding-right:12px;"></div>
   <div id="txn-scroll-sentinel" style="height:1px;"></div>`;
   view.innerHTML = html;
   wireViewIndicator();
@@ -3163,8 +3491,36 @@ function renderTransactions(){
 
   const arr = computeTxnGroups(filtered, groupBy);
   const navIds = flattenTxnGroupIds(arr);
+  document.getElementById("txn-export-btn").onclick = ()=> exportFilteredTransactions(arr, groupBy, totals);
   renderTxnGroupCards(listSection, arr, navIds);
   setupTxnInfiniteScroll(sentinel, arr);
+}
+
+/* Export Excel de la liste filtrée, dans l'ordre affiché (groupes puis transactions). Feuille
+   "Transactions" = colonnes de l'import (U.TXN_XLSX_HEADER, réimportable) + Mois calculé + colonne du
+   regroupement actif ; feuille "Infos" = filtres actifs, regroupement, nombre et total. */
+function exportFilteredTransactions(groups, groupBy, totals){
+  const gbLabel = APP.GROUPBY_LABEL[groupBy];
+  const header = U.TXN_XLSX_HEADER.concat(["Mois calculé", "Regroupement : "+gbLabel]);
+  const rows = [header];
+  let n = 0;
+  groups.forEach(g=> g.items.forEach(t=>{
+    const cm = AGG.getCalcMonthYM(t);
+    rows.push(U.txnXlsxRow(t).concat([U.ymToShort(U.ymKey(cm.y, cm.m)), g.label]));
+    n++;
+  }));
+  const chips = window.__SF_FILTERS.getActiveChips().map(c=>c.label);
+  U.downloadWorkbook([
+    {name:"Transactions", rows, dateCols:[0], textCols:[9], widths:[11,10,11,18,14,16,16,22,34,12,24]},
+    U.infoSheetSpec([
+      ["Transactions exportées", n+" / "+Store.transactions.length],
+      ["Filtres", chips.length ? chips.join(" · ") : "Aucun"],
+      ["Regroupement", gbLabel],
+      ["Revenus", U.round2(totals.income)],
+      ["Dépenses", U.round2(totals.expense)],
+      ["Solde (hors virements)", U.round2(totals.net)],
+    ])
+  ], "transactions_filtrees");
 }
 
 function wireViewIndicator(){
@@ -3312,7 +3668,7 @@ function openDisplayMenu(){
    dérivé du contenu (cf. buildTxnId), il change à chaque édition — suivi via `currentId` le temps que la
    fiche reste ouverte. Pour une nouvelle transaction (id=null, y compris "Dupliquer"), les champs sont
    d'abord accumulés dans un brouillon local puis validés en un seul geste via "Enregistrer". */
-const TYPE_LABEL_FR = {Income:"Revenu", Expense:"Dépense", Transfer:"Transfert"};
+const TYPE_LABEL_FR = U.TYPE_LABEL_FR;
 const TYPE_LABEL_FR_TO_CODE = {"Revenu":"Income", "Dépense":"Expense", "Transfert":"Transfer"};
 const TAP_CHEVRON = `<span style="color:var(--text-faint);display:inline-flex;vertical-align:middle;margin-left:4px;flex:0 0 auto;">${ICONS.arrowLeft.replace('<svg ','<svg style="width:12px;height:12px;transform:rotate(180deg);" ')}</span>`;
 
@@ -3433,10 +3789,10 @@ function renderTxnDetail(id, seed, navList){
           <button class="btn btn-ghost" id="td-cancel" style="flex:1;">Annuler</button>
           <button class="btn btn-primary" id="td-save" style="flex:1;">Enregistrer</button>
         ` : `
-          ${nav ? `<button type="button" class="icon-btn" id="td-nav-prev" title="Transaction précédente" aria-label="Transaction précédente" ${navIndex<=0?'disabled':''} style="flex:0 0 auto;width:44px;height:44px;${navIndex<=0?'opacity:.35;':''}">${ICONS.arrowLeft}</button>` : ""}
+          ${nav ? `<button type="button" class="icon-btn" id="td-nav-prev" title="Transaction précédente" aria-label="Transaction précédente" ${navIndex<=0?'disabled':''} style="flex:0 0 auto;width:44px;height:44px;">${ICONS.arrowLeft}</button>` : ""}
           <button class="btn btn-ghost" id="td-duplicate" title="Dupliquer" aria-label="Dupliquer" style="flex:1;justify-content:center;">${ICONS.copy}</button>
           <button class="btn btn-ghost" id="td-delete" title="Supprimer" aria-label="Supprimer" style="flex:1;justify-content:center;color:var(--expense);">${ICONS.trash}</button>
-          ${nav ? `<button type="button" class="icon-btn" id="td-nav-next" title="Transaction suivante" aria-label="Transaction suivante" ${navIndex>=nav.length-1?'disabled':''} style="flex:0 0 auto;width:44px;height:44px;${navIndex>=nav.length-1?'opacity:.35;':''}">${ICONS.arrowLeft.replace('<svg ','<svg style="transform:rotate(180deg);" ')}</button>` : ""}
+          ${nav ? `<button type="button" class="icon-btn" id="td-nav-next" title="Transaction suivante" aria-label="Transaction suivante" ${navIndex>=nav.length-1?'disabled':''} style="flex:0 0 auto;width:44px;height:44px;">${ICONS.arrowLeft.replace('<svg ','<svg style="transform:rotate(180deg);" ')}</button>` : ""}
         `}
       </div>
     `;
@@ -3828,44 +4184,13 @@ function buildAccountsClipboardText(typeGroups, total){
   lines.push("Total\t" + total.toFixed(2).replace(".", ","));
   return lines.join("\n");
 }
-/* Copie un texte dans le presse-papiers — API moderne d'abord (nécessite un contexte sécurisé https),
-   avec repli sur la méthode historique (textarea + execCommand) si elle échoue ou est indisponible
-   (ex. ouverture locale en file://). Retourne true/false selon le succès. */
-async function copyTextToClipboard(text){
-  try{
-    if(navigator.clipboard && navigator.clipboard.writeText){
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  }catch(e){  }
-  try{
-    const ta = document.createElement("textarea");
-    ta.value = text;
-    ta.style.position = "fixed";
-    ta.style.opacity = "0";
-    document.body.appendChild(ta);
-    ta.focus();
-    ta.select();
-    const ok = document.execCommand("copy");
-    document.body.removeChild(ta);
-    return ok;
-  }catch(e2){ return false; }
-}
 function renderAccounts(){
   const view = document.getElementById("view-accounts");
   if(Store.transactions.length===0){
-    view.innerHTML = `<div class="section" style="margin-top:10px;"><div class="empty-state">${ICONS.inbox}<h3>Aucune donnée</h3><p>Importez vos données pour voir vos comptes.</p><button class="btn btn-primary" id="empty-import-btn4">${ICONS.upload}Importer des données</button><button class="btn btn-ghost" id="empty-demo-btn4" style="margin-top:10px;">Charger des données d'exemple</button></div></div>`;
-    const b = document.getElementById("empty-import-btn4");
-    if(b) b.onclick = ()=>window.__SF_IMPORT.open();
-    const bd = document.getElementById("empty-demo-btn4");
-    if(bd) bd.onclick = ()=>{
-      const demo = window.__SF_DATA.generateDemoData(260);
-      const stats = window.__SF_DATA.importTxns(demo, "replace");
-      APP.refreshCurrentTab();
-      window.__SF_STORE.saveTransactions().then(ok=>{
-        APP.showToast(ok ? "Données d'exemple chargées ("+stats.added+" transactions)" : "Chargé, mais la sauvegarde a échoué");
-      });
-    };
+    view.innerHTML = `<div class="section" style="margin-top:10px;">${U.emptyStateHtml({
+      title:"Aucune donnée", text:"Importez vos données pour voir vos comptes.", showDemo:true
+    })}</div>`;
+    U.wireEmptyState(view);
     return;
   }
   const balances = AGG.computeAccountBalances(Store.transactions);
@@ -3917,7 +4242,7 @@ function renderAccounts(){
         ` : ""}
       </div>
     </div>
-    <div class="section" style="padding-top:14px;display:flex;gap:8px;flex-wrap:nowrap;">
+    <div class="section acc-tools" style="padding-top:14px;display:flex;gap:8px;flex-wrap:nowrap;">
       <button type="button" class="btn btn-ghost btn-sm" id="acc-copy-btn" style="flex:1;min-width:0;justify-content:center;padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${ICONS.copy||''} Copie Excel</button>
       ${typeGroups.length>1 ? `<button type="button" class="btn btn-ghost btn-sm" id="acc-reorder-btn" style="flex:1;min-width:0;justify-content:center;padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${ICONS.list||''} Réorganiser</button>` : ""}
       ${U.decimalsToggleBtnHtml("acc-decimals-btn")}
@@ -3929,7 +4254,7 @@ function renderAccounts(){
   document.getElementById("acc-hidezero-btn").onclick = ()=>{ U.toggleHideZeroAccounts(); renderAccounts(); };
   document.getElementById("acc-copy-btn").onclick = async ()=>{
     const text = buildAccountsClipboardText(typeGroups, total);
-    const ok = await copyTextToClipboard(text);
+    const ok = await U.copyTextToClipboard(text);
     APP.showToast(ok ? "Récapitulatif des comptes copié — collez-le dans Excel" : "Impossible de copier automatiquement");
   };
   const reorderBtn = document.getElementById("acc-reorder-btn");
@@ -3948,7 +4273,7 @@ function renderAccounts(){
     view.appendChild(typeSection);
 
     const section = document.createElement("div");
-    section.className = "section";
+    section.className = "section acc-grid";
     section.style.marginTop = "-8px";
     g.accounts.forEach(a=>{
       const card = document.createElement("div");
@@ -3965,6 +4290,7 @@ function renderAccounts(){
       `;
       card.onclick = ()=>{
         window.__SF_FILTERS.comptes = new Set([a.name]);
+        window.__SF_FILTERS.persist();
         APP.switchTab("transactions");
         APP.showToast("Filtré sur : "+a.name);
       };
@@ -4009,10 +4335,10 @@ function openAccountTypeReorderSheet(currentTypes){
         ${order.map((t,i)=>`
           <div class="detail-row" style="align-items:center;gap:8px;padding:8px 0;">
             <span style="font-size:13.5px;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${U.escHtml(t)}</span>
-            <button type="button" class="icon-btn acctreorder-up" data-i="${i}" ${i===0?'disabled style="opacity:.3;"':''} style="width:32px;height:32px;">
+            <button type="button" class="icon-btn acctreorder-up" data-i="${i}" ${i===0?'disabled':''} style="width:32px;height:32px;">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;"><path d="M18 15l-6-6-6 6"/></svg>
             </button>
-            <button type="button" class="icon-btn acctreorder-down" data-i="${i}" ${i===order.length-1?'disabled style="opacity:.3;"':''} style="width:32px;height:32px;">
+            <button type="button" class="icon-btn acctreorder-down" data-i="${i}" ${i===order.length-1?'disabled':''} style="width:32px;height:32px;">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;"><path d="M6 9l6 6 6-6"/></svg>
             </button>
           </div>
@@ -4182,16 +4508,7 @@ function voyagesMergedForGroup(groupName){
    regroupement des voyages dans les catégories ne doit jamais changer LE MOIS d'une dépense/d'un revenu,
    seulement la ligne sous laquelle elle est affichée. */
 function voyageTxnMonths(t){
-  const forced = AGG.getGroupVoyageMonth(t.groupe);
-  if(forced) return [{month: forced, weight: 1}];
-  const tr = t.transform;
-  if(tr.mode==="month") return [{month: tr.year+"-"+U.pad2(tr.month+1), weight: 1}];
-  if(tr.mode==="yearsplit"){
-    const arr = [];
-    for(let m=1;m<=12;m++) arr.push({month: tr.year+"-"+U.pad2(m), weight: 1/12});
-    return arr;
-  }
-  return [{month: t.date.getFullYear()+"-"+U.pad2(t.date.getMonth()+1), weight: 1}];
+  return AGG.txnMonthWeights(t, "calcule").map(({ym, weight})=>({month: ym, weight}));
 }
 /* Part d'une transaction voyage (mois résolus par voyageTxnMonths) qui tombe dans monthSet :
    {amount (montant brut pondéré), ysCount (nb de 1/12e retenus si réparti sur l'année)}, ou null si
@@ -4218,7 +4535,7 @@ function ensurePeriod(){
   periodInitDone = true;
   const saved = Store.settings.budget || {};
   const now = new Date();
-  const ym = now.getFullYear()+"-"+U.pad2(now.getMonth()+1);
+  const ym = U.ymOf(now);
   periodFrom = saved.periodFrom!==undefined ? saved.periodFrom : ym;
   periodTo = saved.periodTo!==undefined ? saved.periodTo : ym;
 }
@@ -4232,26 +4549,18 @@ function persistPeriod(){
    saisies de salaire manuelles, ajustements) — le mois en cours est toujours inclus comme borne haute
    minimale. Sert à résoudre une borne de "période affichée" laissée "Non définie" (§ periodPickerHtml). */
 function budgetDataMonthBounds(){
-  let min=null, max=null;
-  function consider(key){
-    if(!key) return;
-    if(min===null || key<min) min=key;
-    if(max===null || key>max) max=key;
-  }
+  const b = U.ymBounds();
   Store.transactions.forEach(t=>{
     if(t.type==="Transfer") return;
     const tr = t.transform;
-    if(tr && tr.mode==="yearsplit"){ consider(tr.year+"-01"); consider(tr.year+"-12"); return; }
-    if(tr && tr.mode==="month"){ consider(tr.year+"-"+U.pad2(tr.month+1)); return; }
-    consider(t.date.getFullYear()+"-"+U.pad2(t.date.getMonth()+1));
+    if(tr && tr.mode==="yearsplit"){ b.add(tr.year+"-01"); b.add(tr.year+"-12"); return; }
+    if(tr && tr.mode==="month"){ b.add(U.ymKey(tr.year, tr.month)); return; }
+    b.add(U.ymOf(t.date));
   });
-  Object.keys(Store.settings.budget.salaryEntries||{}).forEach(consider);
-  (Store.settings.budget.adjustments||[]).forEach(a=>consider(a.month));
-  const now = new Date();
-  const nowKey = now.getFullYear()+"-"+U.pad2(now.getMonth()+1);
-  if(max===null || nowKey>max) max = nowKey;
-  if(min===null) min = nowKey;
-  return {min, max};
+  Object.keys(Store.settings.budget.salaryEntries||{}).forEach(b.add);
+  (Store.settings.budget.adjustments||[]).forEach(a=>b.add(a.month));
+  const nowKey = U.nowYM();
+  return {min: b.min===null ? nowKey : b.min, max: (b.max===null || nowKey>b.max) ? nowKey : b.max};
 }
 /* from/to "YYYY-MM" inclus ; l'un ou l'autre (ou les deux) peut être null — "Non définie" (§
    periodPickerHtml) : la borne manquante est alors résolue à l'étendue réelle des données (voir
@@ -4263,18 +4572,7 @@ function monthsInRange(from, to){
     from = from || bounds.min;
     to = to || bounds.max;
   }
-  if(from>to){ const t=from; from=to; to=t; }
-  const [fy,fm] = from.split("-").map(Number);
-  const [ty,tm] = to.split("-").map(Number);
-  const out = [];
-  let y=fy, m=fm;
-  let guard=0;
-  while((y<ty || (y===ty && m<=tm)) && guard<1200){
-    out.push(y+"-"+U.pad2(m));
-    m++; if(m>12){m=1;y++;}
-    guard++;
-  }
-  return out;
+  return U.ymRange(from, to);
 }
 /* Pour une dépense "lissée sur l'année" (remarque finissant par une année, montant réparti sur 12 mois) :
    nombre de mois de cette année-là compris dans la période affichée (monthSet). */
@@ -4284,13 +4582,7 @@ function yearsplitMonthsInPeriod(year, monthSet){
   return c;
 }
 
-function addMonthsToKey(key, n){
-  let [y,m] = key.split("-").map(Number);
-  m += n;
-  while(m>12){ m-=12; y++; }
-  while(m<1){ m+=12; y--; }
-  return y+"-"+U.pad2(m);
-}
+const addMonthsToKey = U.ymAdd;
 /* Fenêtre calendaire de l'amortissement : [Mois de début, Mois de début + Période où on reste - 1].
    L'amortissement d'une dépense (quelle que soit sa date d'origine, même antérieure de plusieurs années)
    ne doit se répercuter QUE sur les mois de cette fenêtre — jamais avant ni après — même si la période
@@ -4406,7 +4698,7 @@ function salaryRealMonthAmount(superGroupeName, catKey, monthKey){
       if(String(tr.year)===String(my)) total += t.montant/12;
       return;
     }
-    const effMonthKey = tr.mode==="month" ? (tr.year+"-"+U.pad2(tr.month+1)) : (t.date.getFullYear()+"-"+U.pad2(t.date.getMonth()+1));
+    const effMonthKey = tr.mode==="month" ? (U.ymKey(tr.year, tr.month)) : (U.ymOf(t.date));
     if(effMonthKey === monthKey) total += t.montant;
   });
   return total;
@@ -4512,7 +4804,7 @@ function computeGroupBudget(superGroupeName, months, opts){
     // Une dépense en dehors de la borne chronologique définie (avant "Mois de début" OU après "Dernier
     // mois") est elle aussi considérée comme amortie, peu importe sa catégorie — même mécanisme des deux
     // côtés de la fenêtre.
-    const effMonthKey = tr.mode==="month" ? (tr.year+"-"+U.pad2(tr.month+1)) : (t.date.getFullYear()+"-"+U.pad2(t.date.getMonth()+1));
+    const effMonthKey = tr.mode==="month" ? (U.ymKey(tr.year, tr.month)) : (U.ymOf(t.date));
     const beforeStart = cfg.startMonth && effMonthKey < cfg.startMonth;
     const afterEnd = cfg.endMonth && effMonthKey > cfg.endMonth;
     const amortized = isAmorti && (amortSet.has(cat) || beforeStart || afterEnd);
@@ -4534,11 +4826,11 @@ function computeGroupBudget(superGroupeName, months, opts){
       return;
     }
     if(tr.mode==="month"){
-      addToMonth(tr.year+"-"+U.pad2(tr.month+1), 1);
+      addToMonth(U.ymKey(tr.year, tr.month), 1);
     } else if(tr.mode==="yearsplit"){
       for(let m=1;m<=12;m++) addToMonth(tr.year+"-"+U.pad2(m), 1/12);
     } else {
-      addToMonth(t.date.getFullYear()+"-"+U.pad2(t.date.getMonth()+1), 1);
+      addToMonth(U.ymOf(t.date), 1);
     }
   });
 
@@ -4873,10 +5165,12 @@ function bgKindIncluded(filterKind, kind){
   if(filterKind===kind) return true;
   return filterKind==="reel_ajout" && (kind==="reel" || kind==="ajout");
 }
-function compareHeaderRowHtml(){
+/* En-tête 3 colonnes commun (comparaison : Résultat/Comparé/Variation ; vue détail : bgDetailLabels). */
+function bgThreeColHeaderHtml(labels){
   const th = (t)=>`<span style="font-size:9px;font-weight:800;color:var(--text-sub);text-transform:uppercase;letter-spacing:.2px;text-align:right;">${t}</span>`;
-  return `<div style="display:grid;grid-template-columns:${BG_CMP_COLS};gap:5px;padding:0 0 3px;"><span></span>${th("Résultat")}${th("Comparé")}${th("Variation")}</div>`;
+  return `<div style="display:grid;grid-template-columns:${BG_CMP_COLS};gap:5px;padding:0 0 3px;"><span></span>${labels.map(th).join("")}</div>`;
 }
+function compareHeaderRowHtml(){ return bgThreeColHeaderHtml(["Résultat","Comparé","Variation"]); }
 /* clickAttrs (optionnel) rend la cellule "Comparé" individuellement cliquable, via la classe .bg-cmp-cell —
    ouvre la même feuille de détail (catégorie/voyage/groupe, badges Réel/Amorti/Ajouts filtrables) que le
    scénario principal, mais avec les montants du scénario comparé (autre période) : voir le wiring central
@@ -4925,11 +5219,7 @@ function bgDetailLabels(mode){
 function bgDetailCols(mode, real, amort, adj){
   return mode==="amorti" ? [real+adj, amort, real+amort+adj] : [real, adj, real+amort+adj];
 }
-function detailHeaderRowHtml(mode){
-  const th = (t)=>`<span style="font-size:9px;font-weight:800;color:var(--text-sub);text-transform:uppercase;letter-spacing:.2px;text-align:right;">${t}</span>`;
-  const labels = bgDetailLabels(mode);
-  return `<div style="display:grid;grid-template-columns:${BG_CMP_COLS};gap:5px;padding:0 0 3px;"><span></span>${labels.map(th).join("")}</div>`;
-}
+function detailHeaderRowHtml(mode){ return bgThreeColHeaderHtml(bgDetailLabels(mode)); }
 /* Construit une ligne 3 colonnes à partir des montants réel/amorti/ajout (déjà signés) d'une catégorie,
    d'un voyage, ou d'un total agrégé. clickAttrs (optionnel) rend chaque valeur individuellement cliquable
    via la classe .bg-detail-cell, avec le filtre (data-filter) correspondant à la colonne cliquée — géré par
@@ -5018,20 +5308,7 @@ function adjustmentGroupHierarchy(){
    champ lui-même. Le bouton ✕ (Non définie) garde son propre rôle. Repli focus()+click() si showPicker
    n'est pas disponible ; les exceptions (sélecteur déjà ouvert, activation utilisateur manquante) sont
    ignorées. */
-function openMonthPicker(input){
-  if(!input) return;
-  try{ if(typeof input.showPicker==="function"){ input.showPicker(); return; } }catch(e){ return; }
-  try{ input.focus(); input.click(); }catch(e){}
-}
-function wireMonthTapZone(zone){
-  if(!zone) return;
-  const input = zone.querySelector('input[type="month"]');
-  if(!input) return;
-  zone.onclick = (e)=>{
-    if(e.target.closest(".u-period-undef-btn")) return;
-    openMonthPicker(input);
-  };
-}
+const openMonthPicker = U.openMonthPicker, wireMonthTapZone = U.wireMonthTapZone;
 function periodPickerHtml(){
   const fromHtml = periodFrom
     ? `<span class="u-month-zone" id="bg-from-zone">
@@ -5127,24 +5404,27 @@ function wireCompareSettings(afterChange){
   if(editBtn) editBtn.onclick = openPredefinedBudgetSheet;
 }
 
-function openCompareSheet(){
+/* Fiche de réglages du Budget (Comparaison, Amortissement, Comptes exclus) : même gabarit — titre, contenu
+   htmlFn() re-rendu en place (défilement conservé) par wireFn(render), Budget re-rendu à la fermeture. */
+function openBudgetSettingsSheet(title, htmlFn, wireFn){
   function render(){
     const modal = document.getElementById("modal-detail");
     const prevScroll = modal.scrollTop;
     modal.innerHTML = `
       <div class="u-row-between-md">
-        <span class="u-title-lg">Comparaison</span>
-        <button class="icon-btn" id="cmpsheet-close">${ICONS.close}</button>
+        <span class="u-title-lg">${U.escHtml(title)}</span>
+        <button class="icon-btn" id="bgsettings-close">${ICONS.close}</button>
       </div>
-      <div class="u-scroll-70">${compareSettingsHtml()}</div>
+      <div class="u-scroll-70">${htmlFn()}</div>
     `;
     modal.scrollTop = prevScroll;
-    document.getElementById("cmpsheet-close").onclick = ()=>{ APP.closeOverlay("overlay-detail"); renderBudget(); };
-    wireCompareSettings(render);
+    document.getElementById("bgsettings-close").onclick = ()=>{ APP.closeOverlay("overlay-detail"); renderBudget(); };
+    wireFn(render);
   }
   render();
   APP.openOverlay("overlay-detail");
 }
+function openCompareSheet(){ openBudgetSettingsSheet("Comparaison", compareSettingsHtml, wireCompareSettings); }
 
 function openPredefinedBudgetSheet(){
   const cfg = Store.settings.budget;
@@ -5285,24 +5565,7 @@ function wireAmortSettings(afterChange){
   };
 }
 
-function openAmortSheet(){
-  function render(){
-    const modal = document.getElementById("modal-detail");
-    const prevScroll = modal.scrollTop;
-    modal.innerHTML = `
-      <div class="u-row-between-md">
-        <span class="u-title-lg">Amortissement</span>
-        <button class="icon-btn" id="amortsheet-close">${ICONS.close}</button>
-      </div>
-      <div class="u-scroll-70">${amortSettingsHtml()}</div>
-    `;
-    modal.scrollTop = prevScroll;
-    document.getElementById("amortsheet-close").onclick = ()=>{ APP.closeOverlay("overlay-detail"); renderBudget(); };
-    wireAmortSettings(render);
-  }
-  render();
-  APP.openOverlay("overlay-detail");
-}
+function openAmortSheet(){ openBudgetSettingsSheet("Amortissement", amortSettingsHtml, wireAmortSettings); }
 
 /* ---------------- Comptes exclus : ignorés par tous les calculs du Budget ---------------- */
 
@@ -5331,24 +5594,7 @@ function wireAccountExclude(afterChange){
   });
 }
 
-function openAccountExcludeSheet(){
-  function render(){
-    const modal = document.getElementById("modal-detail");
-    const prevScroll = modal.scrollTop;
-    modal.innerHTML = `
-      <div class="u-row-between-md">
-        <span class="u-title-lg">Comptes exclus</span>
-        <button class="icon-btn" id="acctsheet-close">${ICONS.close}</button>
-      </div>
-      <div class="u-scroll-70">${accountExcludeHtml()}</div>
-    `;
-    modal.scrollTop = prevScroll;
-    document.getElementById("acctsheet-close").onclick = ()=>{ APP.closeOverlay("overlay-detail"); renderBudget(); };
-    wireAccountExclude(render);
-  }
-  render();
-  APP.openOverlay("overlay-detail");
-}
+function openAccountExcludeSheet(){ openBudgetSettingsSheet("Comptes exclus", accountExcludeHtml, wireAccountExclude); }
 
 /* ---------------- Ajustements manuels : section sur la page principale du Budget ---------------- */
 function adjustmentsInPeriod(){
@@ -5868,25 +6114,12 @@ let lastBudgetExport = null;
 function exportDisplayedBudget(){
   const ex = lastBudgetExport;
   if(!ex || !ex.rows.length){ APP.showToast("Aucun budget à exporter"); return; }
-  if(!U.xlsxAvailable()){ APP.showToast(U.XLSX_MISSING_MSG); return; }
-  const r2 = v=> Math.round((Number(v)||0)*100)/100;
-  const data = [ex.headers].concat(ex.rows.map(r=>[r.groupe, r.section, r.label].concat(r.vals.map(r2))));
-  const ws = XLSX.utils.aoa_to_sheet(data);
-  for(let r=1; r<data.length; r++){
-    for(let c=3; c<ex.headers.length; c++){
-      const cell = ws[XLSX.utils.encode_cell({r, c})];
-      if(cell && cell.t==="n") cell.z = '#,##0" €";-#,##0" €";0" €"';
-    }
-  }
-  ws["!cols"] = [{wch:24},{wch:10},{wch:28}].concat(ex.headers.slice(3).map(()=>({wch:13})));
-  const wsInfo = XLSX.utils.aoa_to_sheet(ex.info, {cellDates:true});
-  U.setDateColumnFormat(wsInfo, 1, 0, ex.info.length);
-  wsInfo["!cols"] = [{wch:16},{wch:40}];
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Budget");
-  XLSX.utils.book_append_sheet(wb, wsInfo, "Infos");
-  XLSX.writeFile(wb, "budget_"+ex.fromMonth+"_"+ex.toMonth+"_"+U.toISO(new Date())+".xlsx");
-  APP.showToast("Export Excel généré");
+  const data = [ex.headers].concat(ex.rows.map(r=>[r.groupe, r.section, r.label].concat(r.vals.map(U.round2))));
+  const valueCols = ex.headers.slice(3).map((_,i)=>3+i);
+  U.downloadWorkbook([
+    {name:"Budget", rows:data, moneyCols:valueCols, widths:[24,10,28].concat(valueCols.map(()=>13))},
+    U.infoSheetSpec(ex.info)
+  ], "budget_"+ex.fromMonth+"_"+ex.toMonth);
 }
 function renderBudget(){
   ensurePeriod();
@@ -6039,28 +6272,21 @@ function renderBudget(){
       ["Présentation", presentation],
       ["Comparaison", (compareCtx && !monthlyOn) ? cmpSublabel : "—"],
       ["Comptes exclus", (cfg.excludedAccounts||[]).join(", ") || "Aucun"],
-      ["Exporté le", new Date()],
     ];
     lastBudgetExport = {headers, rows, info, fromMonth: months[0], toMonth: months[months.length-1]};
   }
 
   view.innerHTML = `
     <div class="section" style="padding-top:2px;">
-      <div class="card" style="margin:0 4px 14px;padding:14px;">
+      <div class="card bg-controls" style="margin:0 4px 14px;padding:14px;">
         <div style="display:flex;gap:14px;margin:0 0 10px;align-items:stretch;">
           <div class="seg seg-sm" id="bg-mode-seg" style="flex:1;">
             <button data-m="amorti" class="${cfg.mode==='amorti'?'active':''}">Amort. + ajouts</button>
             <button data-m="brut_ajout" class="${cfg.mode==='brut_ajout'?'active':''}">Ajouts</button>
           </div>
-          <button type="button" id="bg-monthly-toggle-btn" title="${cfg.monthlyView?'Revenir à la vue par groupe':'Voir le budget mois par mois'}" style="flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:40px;border:none;border-radius:100px;cursor:pointer;background:${cfg.monthlyView?'var(--primary)':'var(--card-alt)'};color:${cfg.monthlyView?'#fff':'var(--text-sub)'};">
-            <span style="width:17px;height:17px;display:flex;">${ICONS.calendar}</span>
-          </button>
-          <button type="button" id="bg-export-btn" title="Exporter le budget affiché en Excel" aria-label="Exporter le budget affiché en Excel" style="flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:40px;border:none;border-radius:100px;cursor:pointer;background:var(--card-alt);color:var(--text-sub);">
-            <span style="width:17px;height:17px;display:flex;">${ICONS.download}</span>
-          </button>
-          <button type="button" id="bg-detail-toggle-btn" title="${cfg.detailView?'Masquer le détail (Réel / Amorti / Ajout)':'Afficher le détail (Réel / Amorti / Ajout)'}" style="flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:40px;border:none;border-radius:100px;cursor:pointer;background:${cfg.detailView?'var(--primary)':'var(--card-alt)'};color:${cfg.detailView?'#fff':'var(--text-sub)'};">
-            <span style="width:17px;height:17px;display:flex;">${ICONS.columns}</span>
-          </button>
+          ${U.toolBtnHtml("bg-monthly-toggle-btn", ICONS.calendar, cfg.monthlyView?'Revenir à la vue par groupe':'Voir le budget mois par mois', cfg.monthlyView)}
+          ${U.exportBtnHtml("bg-export-btn", "Exporter le budget affiché en Excel")}
+          ${U.toolBtnHtml("bg-detail-toggle-btn", ICONS.columns, cfg.detailView?'Masquer le détail (Réel / Amorti / Ajout)':'Afficher le détail (Réel / Amorti / Ajout)', cfg.detailView)}
         </div>
         <div style="display:flex;gap:8px;margin:0 0 10px;">
           <div class="seg seg-sm" id="bg-scope-seg" style="flex:1;">
@@ -6124,8 +6350,10 @@ function renderBudget(){
         <div class="detail-row bg-typetxn-all-row" data-type="Voyage" style="cursor:pointer;"><span>Voyages</span><span style="color:${grandVoyNet<0?'var(--expense)':'var(--income)'}">${bgFmtMoneySigned(dv(grandVoyNet))}</span></div>
         `}
       </div>
+      <div class="bg-cards${(compareCtx || detailOn) ? '' : ' bg-cards-grid'}">
       ${mainCard.html}
       ${extraCards.map(c=>c.html).join("")}
+      </div>
       <button type="button" class="btn btn-ghost btn-block" id="bg-newgroup-btn" style="margin:0 4px 14px;">${ICONS.plus} Nouveau groupe</button>
       `}
       <div style="height:10px;"></div>
@@ -6244,7 +6472,7 @@ function renderBudget(){
   const bgFromUndef = document.getElementById("bg-from-undef");
   if(bgFromUndef) bgFromUndef.onclick = ()=>{
     const now = new Date();
-    periodFrom = periodTo || (now.getFullYear()+"-"+U.pad2(now.getMonth()+1));
+    periodFrom = periodTo || (U.ymOf(now));
     persistPeriod(); renderBudget();
   };
   const bgToEl = document.getElementById("bg-to");
@@ -6258,7 +6486,7 @@ function renderBudget(){
   const bgToUndef = document.getElementById("bg-to-undef");
   if(bgToUndef) bgToUndef.onclick = ()=>{
     const now = new Date();
-    periodTo = periodFrom || (now.getFullYear()+"-"+U.pad2(now.getMonth()+1));
+    periodTo = periodFrom || (U.ymOf(now));
     persistPeriod(); renderBudget();
   };
   document.querySelectorAll(".budget-cat-row[data-cat]").forEach(el=>{
@@ -6367,18 +6595,16 @@ const BG_KIND_STYLE = {
 const BG_KIND_EXPORT_LABEL = {reel:"Réel", ajout:"Ajout", amorti:"Amortissement"};
 function exportBudgetKindItems(shown, o){
   if(!shown.length){ APP.showToast("Aucune ligne à exporter"); return; }
-  if(!U.xlsxAvailable()){ APP.showToast(U.XLSX_MISSING_MSG); return; }
-  const typeLabelFr = {Income:"Revenu", Expense:"Dépense", Transfer:"Transfert"};
   const txnById = new Map(Store.transactions.map(t=>[t.id, t]));
   const adjustments = Store.settings.budget.adjustments || [];
-  const r2 = v=> Math.round((Number(v)||0)*100)/100;
+  const r2 = U.round2;
   const header = ["Date","Type","Montant","Montant source","Catégorie","Personne","Compte","Compte cible","Groupe","Remarque","Nature"];
   const data = [header];
   shown.forEach(x=>{
     const nature = BG_KIND_EXPORT_LABEL[x.kind] || x.kind;
     const t = x.txnId ? txnById.get(x.txnId) : null;
     if(t){
-      data.push([t.date, typeLabelFr[t.type]||t.type, r2(x.displayAmount), r2(t.montant), t.categorie||"", t.personne||"", t.compte||"", t.compteCible||"", t.groupe||"", t.remarque||"", nature]);
+      data.push([t.date, U.TYPE_LABEL_FR[t.type]||t.type, r2(x.displayAmount), r2(t.montant), t.categorie||"", t.personne||"", t.compte||"", t.compteCible||"", t.groupe||"", t.remarque||"", nature]);
       return;
     }
     const idx = x.adjIdx!=null ? x.adjIdx : x.adjSrcIdx;
@@ -6388,15 +6614,8 @@ function exportBudgetKindItems(shown, o){
     data.push([x.date, x.displayAmount<0 ? "Dépense" : "Revenu", r2(x.displayAmount), src==null ? "" : r2(src),
       adj ? (adj.categorie||"") : "", "", "", "", adj ? (adj.groupe||"") : "", x.remarque||"", nature]);
   });
-  const ws = XLSX.utils.aoa_to_sheet(data, {cellDates:true});
-  U.setDateColumnFormat(ws, 0, 1, data.length-1);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Détail");
-  const plain = html=>{ const d=document.createElement("div"); d.innerHTML = html||""; return d.textContent||""; };
-  const slug = [plain(o.titleHtml), plain(o.subtitleHtml)].filter(Boolean).join("_")
-    .normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9]+/g,"_").replace(/^_+|_+$/g,"").slice(0,60);
-  XLSX.writeFile(wb, "budget_detail"+(slug?"_"+slug:"")+"_"+U.toISO(new Date())+".xlsx");
-  APP.showToast("Export Excel généré");
+  const slug = U.slugify([U.htmlToText(o.titleHtml), U.htmlToText(o.subtitleHtml)].filter(Boolean).join("_"));
+  U.downloadWorkbook([{name:"Détail", rows:data, dateCols:[0]}], "budget_detail"+(slug?"_"+slug:""));
 }
 function openBudgetKindSheet(o){
   let filterKind = o.filterKind || null; // null | "reel" | "amorti" | "ajout" | "reel_ajout"
@@ -6524,11 +6743,11 @@ function openCategoryTxnSheet(superGroupeName, catKey, opts){
       if(!share) return;
       const displayAmount = share.amount * scopeMult, ysCount = share.ysCount;
       const isYearsplit = t.transform.mode==="yearsplit" && !AGG.getGroupVoyageMonth(t.groupe);
-      items.push({kind:"reel", date: t.date, txnId: t.id, remarque: t.remarque||t.categorie||"—", displayAmount, rawAmount: t.montant, effMonthKey: t.transform.mode==="month"?(t.transform.year+"-"+U.pad2(t.transform.month+1)):(t.date.getFullYear()+"-"+U.pad2(t.date.getMonth()+1)), yearsplit: isYearsplit, yearsplitCount: isYearsplit?ysCount:null});
+      items.push({kind:"reel", date: t.date, txnId: t.id, remarque: t.remarque||t.categorie||"—", displayAmount, rawAmount: t.montant, effMonthKey: t.transform.mode==="month"?(t.transform.year+"-"+U.pad2(t.transform.month+1)):(U.ymOf(t.date)), yearsplit: isYearsplit, yearsplitCount: isYearsplit?ysCount:null});
       return;
     }
     const tr = t.transform;
-    const effMonthKey = tr.mode==="month" ? (tr.year+"-"+U.pad2(tr.month+1)) : (t.date.getFullYear()+"-"+U.pad2(t.date.getMonth()+1));
+    const effMonthKey = tr.mode==="month" ? (U.ymKey(tr.year, tr.month)) : (U.ymOf(t.date));
     const beforeStart = cfg.startMonth && effMonthKey < cfg.startMonth;
     const afterEnd = cfg.endMonth && effMonthKey > cfg.endMonth;
     const amortized = isAmorti && (amortSet.has(cat) || beforeStart || afterEnd);
@@ -6723,8 +6942,8 @@ function openVoyageTxnSheet(superGroupeName, voyKey, opts){
         const forced = AGG.getGroupVoyageMonth(t.groupe);
         let targetMonth = forced;
         if(!targetMonth){
-          if(tr.mode==="month") targetMonth = tr.year+"-"+U.pad2(tr.month+1);
-          else targetMonth = t.date.getFullYear()+"-"+U.pad2(t.date.getMonth()+1);
+          if(tr.mode==="month") targetMonth = U.ymKey(tr.year, tr.month);
+          else targetMonth = U.ymOf(t.date);
         }
         inPeriod = monthSet.has(targetMonth);
       }
@@ -6802,7 +7021,7 @@ function collectGroupTypeItemsDetailed(superGroupeNames, typeFilter, months, bou
     if((typeFilter==="Income" || typeFilter==="Expense") && t.type!==typeFilter) return;
     const cat = t.categorie || "(Non renseigné)";
     const tr = t.transform;
-    const effMonthKey = tr.mode==="month" ? (tr.year+"-"+U.pad2(tr.month+1)) : (t.date.getFullYear()+"-"+U.pad2(t.date.getMonth()+1));
+    const effMonthKey = tr.mode==="month" ? (U.ymKey(tr.year, tr.month)) : (U.ymOf(t.date));
     const beforeStart = cfg.startMonth && effMonthKey < cfg.startMonth;
     const afterEnd = cfg.endMonth && effMonthKey > cfg.endMonth;
     const amortized = isAmortForName(matchedName) && (amortSet.has(cat) || beforeStart || afterEnd);
@@ -6927,9 +7146,9 @@ const VIEW_LABEL = {groupe:"Groupe", categorie:"Catégorie", personne:"Personne"
 
 function evoCfg(){ return Store.settings.evolution; }
 
-/* Toujours 0 décimale dans l'onglet Évolution, indépendamment du réglage global (Transactions/Comptes) */
+/* Toujours 0 décimale dans l'onglet Évolution, indépendamment du réglage global (Transactions/Comptes) —
+   cellules du tableau : U.valCellHtml. */
 const fmtVal = U.fmtWholeSigned;
-const valClass = U.signClass;
 
 /* ---------------- Rendu principal ---------------- */
 function renderEvolution(){
@@ -6945,14 +7164,15 @@ function renderEvolution(){
   }
 
   if(Store.transactions.length===0){
-    view.innerHTML = `<div class="section" style="padding-top:14px;"><div class="empty-state">${ICONS.inbox}<h3>Aucune donnée</h3><p>Importez vos données pour voir leur évolution.</p></div></div>`;
+    view.innerHTML = `<div class="section" style="padding-top:14px;">${U.emptyStateHtml({title:"Aucune donnée", text:"Importez vos données pour voir leur évolution."})}</div>`;
+    U.wireEmptyState(view);
     return;
   }
 
   const merges = (cfg.merges||{})[dimension] || [];
   const headerHtml = `
     <div class="section" style="padding-top:14px;">
-      <div class="card" style="margin:0 4px 12px;padding:14px;">
+      <div class="card evo-controls" style="margin:0 4px 12px;padding:14px;">
         <div class="seg seg-sm" id="evo-view-seg" style="margin-bottom:10px;">
           <button data-v="groupe" class="${dimension==='groupe'?'active':''}" style="font-size:11.5px;padding:9px 4px;">Groupe</button>
           <button data-v="categorie" class="${dimension==='categorie'?'active':''}" style="font-size:11.5px;padding:9px 4px;">Catégorie</button>
@@ -6961,7 +7181,7 @@ function renderEvolution(){
         </div>
         <div class="seg seg-sm" id="evo-monthbasis-seg" style="margin-bottom:10px;">
           <button data-v="reel" class="${cfg.monthBasis==='reel'?'active':''}">Mois réel</button>
-          <button data-v="transformee" class="${cfg.monthBasis==='transformee'?'active':''}">Mois transformé</button>
+          <button data-v="transformee" class="${cfg.monthBasis==='transformee'?'active':''}">Mois calculé</button>
         </div>
         <div class="seg seg-sm" id="evo-cumul-seg">
           <button data-v="normal" class="${!cfg.cumulative?'active':''}">Normal</button>
@@ -6971,7 +7191,10 @@ function renderEvolution(){
       ${merges.length ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 4px 12px;">
         ${merges.map(m=>`<span class="evo-merge-chip">${U.escHtml(m.name)}<button type="button" data-unmerge="${U.escHtml(m.name)}">${ICONS.close}</button></span>`).join("")}
       </div>` : ""}
-      ${drillYear!=null ? `<button type="button" class="btn btn-ghost btn-sm" id="evo-back-btn" style="margin:0 4px 12px;">${ICONS.arrowLeft} Retour aux années</button>` : ""}
+      <div style="display:flex;align-items:center;gap:8px;margin:0 4px 12px;">
+        ${drillYear!=null ? `<button type="button" class="btn btn-ghost btn-sm" id="evo-back-btn">${ICONS.arrowLeft} Retour aux années</button>` : ""}
+        <span style="margin-left:auto;">${U.exportPillHtml("evo-export-btn", "Exporter le tableau affiché en Excel")}</span>
+      </div>
     </div>
   `;
 
@@ -6980,6 +7203,12 @@ function renderEvolution(){
   view.innerHTML = headerHtml + `<div class="section" style="padding-top:0;padding-left:8px;padding-right:8px;"><div class="evo-table-wrap">${tableHtml}</div></div><div style="height:10px;"></div>`;
 
   wireEvolution(evoIndex, dimension, years);
+  document.getElementById("evo-export-btn").onclick = ()=> U.exportTableExcel(view.querySelector(".evo-table"), {
+    fileBase: "evolution_"+dimension, sheetName: "Évolution", levelNames: [dimension==="compte" ? "Type de compte" : "Section"],
+    info: [["Vue", VIEW_LABEL[dimension]], ["Base", cfg.monthBasis==="reel" ? "Mois réel" : "Mois calculé"],
+           ["Affichage", cfg.cumulative ? "Cumulé (colonne Total = somme brute)" : "Normal"],
+           ["Colonnes", drillYear!=null ? "Mois de "+drillYear : "Années"]]
+  });
 }
 
 function buildTableHtml(evoIndex, dimension, years, cumulative){
@@ -7005,7 +7234,7 @@ function buildTableHtml(evoIndex, dimension, years, cumulative){
       <th class="evo-col-total">Total</th>
       ${cols.map(c=> c.type==="year"
         ? `<th class="evo-col-val evo-year-header" data-year="${c.year}">${c.label}</th>`
-        : `<th class="evo-col-val">${c.label}</th>`
+        : `<th class="evo-col-val" data-xl="${c.label} ${c.year}">${c.label}</th>`
       ).join("")}
     </tr></thead>
   `;
@@ -7016,11 +7245,11 @@ function buildTableHtml(evoIndex, dimension, years, cumulative){
   const totalRowHtml = `
     <tr class="evo-total-row">
       <td class="evo-col-label">Total</td>
-      <td class="evo-col-total evo-val-cell ${valClass(grandTotal)}" data-global="1" ${drillYear!=null?`data-year="${drillYear}"`:""}>${grandTotal ? fmtVal(grandTotal) : "—"}</td>
+      ${U.valCellHtml(grandTotal, {total:true, attrs:`data-global="1" ${drillYear!=null?`data-year="${drillYear}"`:""}`})}
       ${cols.map(c=>{
         const v = evoIndex.sections.reduce((s,sec)=> s + secColValue(sec,c), 0);
         const periodAttrs = c.type==="year" ? `data-year="${c.year}"` : `data-year="${c.year}" data-month="${c.month}"`;
-        return `<td class="evo-col-val evo-val-cell ${valClass(v)}" data-global="1" ${periodAttrs}>${v ? fmtVal(v) : "—"}</td>`;
+        return `${U.valCellHtml(v, {attrs:`data-global="1" ${periodAttrs}`})}`;
       }).join("")}
     </tr>
   `;
@@ -7035,13 +7264,13 @@ function buildTableHtml(evoIndex, dimension, years, cumulative){
         ? `data-section-members="${U.escHtml(sec.__members.join('||'))}"`
         : `data-section="${U.escHtml(sec.key)}"`;
       const periodAttrs = c.type==="year" ? `data-year="${c.year}"` : `data-year="${c.year}" data-month="${c.month}"`;
-      return `<td class="evo-col-val evo-val-cell ${valClass(v)}" ${dataAttrs} ${periodAttrs}>${v ? fmtVal(v) : "—"}</td>`;
+      return `${U.valCellHtml(v, {attrs:`${dataAttrs} ${periodAttrs}`})}`;
     }).join("");
     const totalAttrs = (secIsMerge ? `data-section-members="${U.escHtml(sec.__members.join('||'))}"` : `data-section="${U.escHtml(sec.key)}"`) + (drillYear!=null ? ` data-year="${drillYear}"` : "");
     const secRow = `
       <tr class="evo-section-row" data-section-toggle="${U.escHtml(sec.key)}">
         <td class="evo-col-label"><span class="evo-chev ${collapsed?'':'open'}">▸</span>${U.escHtml(sec.label)}</td>
-        <td class="evo-col-total evo-val-cell ${valClass(secTotal)}" ${totalAttrs}>${secTotal ? fmtVal(secTotal) : "—"}</td>
+        ${U.valCellHtml(secTotal, {total:true, attrs:`${totalAttrs}`})}
         ${secCells}
       </tr>
     `;
@@ -7050,13 +7279,13 @@ function buildTableHtml(evoIndex, dimension, years, cumulative){
       const itCells = cols.map(c=>{
         const v = itemColValue(it, c);
         const periodAttrs = c.type==="year" ? `data-year="${c.year}"` : `data-year="${c.year}" data-month="${c.month}"`;
-        return `<td class="evo-col-val evo-val-cell ${valClass(v)}" data-item="${U.escHtml(it.label)}" ${periodAttrs}>${v ? fmtVal(v) : "—"}</td>`;
+        return `${U.valCellHtml(v, {attrs:`data-item="${U.escHtml(it.label)}" ${periodAttrs}`})}`;
       }).join("");
       const itTotalAttrs = `data-item="${U.escHtml(it.label)}"` + (drillYear!=null ? ` data-year="${drillYear}"` : "");
       return `
       <tr class="evo-item-row${collapsed?' hidden':''}" data-section-key="${U.escHtml(sec.key)}">
         <td class="evo-col-label" style="padding-left:22px;">${U.escHtml(it.label)}</td>
-        <td class="evo-col-total evo-val-cell ${valClass(itTotal)}" ${itTotalAttrs}>${itTotal ? fmtVal(itTotal) : "—"}</td>
+        ${U.valCellHtml(itTotal, {total:true, attrs:`${itTotalAttrs}`})}
         ${itCells}
       </tr>`;
     }).join("");
@@ -7137,14 +7366,12 @@ function wireEvolution(evoIndex, dimension, years){
 }
 
 /* ---------------- Feuille de détail transactions ---------------- */
+// Mois de rattachement d'une transaction (même résolution que le tableau : AGG.txnMonthWeights).
 function txnBucketsFor(t, monthBasis){
-  if(monthBasis==="reel") return [{year:t.date.getFullYear(), month:t.date.getMonth()}];
-  const tr = t.transform;
-  if(tr.mode==="yearsplit"){
-    const arr=[]; for(let m=0;m<12;m++) arr.push({year:tr.year, month:m}); return arr;
-  }
-  if(tr.mode==="month") return [{year:tr.year, month:tr.month}];
-  return [{year:t.date.getFullYear(), month:t.date.getMonth()}];
+  return AGG.txnMonthWeights(t, monthBasis).map(({ym})=>{
+    const [y,m] = ym.split("-").map(Number);
+    return {year:y, month:m-1};
+  });
 }
 function txnMatchesPeriod(t, monthBasis, year, month, cumulative){
   if(year==null) return true;
@@ -7280,16 +7507,15 @@ let recSeenSectionKeys = new Set();
 
 function recCfg(){ return Store.settings.recurrent; }
 
-/* Toujours 0 décimale, comme l'onglet Évolution */
+/* Toujours 0 décimale, comme l'onglet Évolution (cellules du tableau : U.valCellHtml) */
 const recFmtVal = U.fmtWholeSigned;
-const recValClass = U.signClass;
 function recFmtYM(ym){
   const parts = ym.split("-").map(Number);
   return U.MONTHS_FR_SHORT[parts[1]-1] + " " + String(parts[0]).slice(2);
 }
 function recFmtYMLong(ym){
   const parts = ym.split("-").map(Number);
-  return U.MONTHS_FR[parts[1]-1] + " " + parts[0];
+  return U.fmtMonthYear(parts[0], parts[1]-1);
 }
 
 /* Calcule par défaut la période la plus large couvrant toutes les transactions récurrentes existantes
@@ -7298,38 +7524,19 @@ function recFmtYMLong(ym){
 function ensureRecurrentPeriod(){
   const cfg = recCfg();
   if(cfg.periodFrom && cfg.periodTo) return;
-  let minYM=null, maxYM=null;
-  Store.transactions.forEach(t=>{
-    if(t.type==="Transfer") return;
-    const tr = t.transform;
-    if(!tr || tr.mode==="same") return;
-    const ym = tr.mode==="month" ? (tr.year+"-"+U.pad2(tr.month+1)) : (tr.year+"-12");
-    if(minYM==null || ym<minYM) minYM = ym;
-    if(maxYM==null || ym>maxYM) maxYM = ym;
-  });
-  const now = new Date();
-  const nowYM = now.getFullYear()+"-"+U.pad2(now.getMonth()+1);
-  cfg.periodFrom = minYM || nowYM;
-  cfg.periodTo = maxYM || nowYM;
+  const b = AGG.addRecurringBounds(U.ymBounds());
+  cfg.periodFrom = b.min || U.nowYM();
+  cfg.periodTo = b.max || U.nowYM();
   Store.saveSettings();
 }
 
-function recPeriodPickerHtml(cfg){
-  return `
-    <div style="display:flex;align-items:center;gap:6px;background:var(--card);border-radius:100px;padding:7px 8px 7px 16px;margin:0 4px 12px;box-shadow:var(--shadow-1);">
-      <span style="font-size:12px;font-weight:700;color:var(--text-sub);flex:0 0 auto;">Période</span>
-      <input type="month" id="rec-from" value="${cfg.periodFrom}" class="u-tab-btn">
-      <span class="u-faint-fixed">→</span>
-      <input type="month" id="rec-to" value="${cfg.periodTo}" class="u-tab-btn">
-    </div>
-  `;
-}
 
 /* ---------------- Rendu principal ---------------- */
 function renderRecurrent(){
   const view = document.getElementById("view-recurrent");
   if(Store.transactions.length===0){
-    view.innerHTML = `<div class="section" style="padding-top:14px;"><div class="empty-state">${ICONS.inbox}<h3>Aucune donnée</h3><p>Importez vos données pour voir vos transactions récurrentes.</p></div></div>`;
+    view.innerHTML = `<div class="section" style="padding-top:14px;">${U.emptyStateHtml({title:"Aucune donnée", text:"Importez vos données pour voir vos transactions récurrentes."})}</div>`;
+    U.wireEmptyState(view);
     return;
   }
   const cfg = recCfg();
@@ -7353,12 +7560,10 @@ function renderRecurrent(){
       <div style="font-size:12px;color:var(--text-sub);line-height:1.4;margin:0 4px 12px;">
         Transactions dont la remarque se termine par un mois (AA-MM) ou une année (AAAA) de rattachement — celles dont le mois calculé diffère du mois réel — groupées par catégorie. Faites glisser le tableau pour voir les autres mois.
       </div>
-      ${recPeriodPickerHtml(cfg)}
-      <div style="display:flex;justify-content:flex-end;margin:0 4px 12px;">
-        <button type="button" class="txn-view-pill" id="rec-expand-toggle">
-          <span style="display:flex;transform:rotate(${allExpanded?90:-90}deg);">${ICONS.arrowLeft}</span>
-          <span>${allExpanded?"Tout replier":"Tout déplier"}</span>
-        </button>
+      ${U.periodPillHtml("rec", cfg.periodFrom, cfg.periodTo)}
+      <div style="display:flex;justify-content:flex-end;gap:6px;margin:0 4px 12px;">
+        ${evoIndex.sections.length ? U.exportPillHtml("rec-export-btn", "Exporter le tableau affiché en Excel") : ""}
+        ${U.expandPillHtml("rec-expand-toggle", allExpanded)}
       </div>
     </div>
   `;
@@ -7378,8 +7583,8 @@ function buildRecurringTableHtml(evoIndex, cols){
       <th class="evo-col-label">Catégorie</th>
       <th class="evo-col-total">Total</th>
       ${cols.map(c=> c.type==="year"
-        ? `<th class="evo-col-val recur-year-col">${c.year}</th>`
-        : `<th class="evo-col-val">${recFmtYM(c.ym)}</th>`
+        ? `<th class="evo-col-val recur-year-col" data-xl="${c.year} (année)">${c.year}</th>`
+        : `<th class="evo-col-val" data-xl="${c.ym}">${recFmtYM(c.ym)}</th>`
       ).join("")}
     </tr></thead>
   `;
@@ -7388,14 +7593,14 @@ function buildRecurringTableHtml(evoIndex, cols){
   const totalRowHtml = `
     <tr class="evo-total-row">
       <td class="evo-col-label">Total</td>
-      <td class="evo-col-total evo-val-cell ${recValClass(grandTotal)}" data-global="1">${grandTotal ? recFmtVal(grandTotal) : "—"}</td>
+      ${U.valCellHtml(grandTotal, {total:true, attrs:`data-global="1"`})}
       ${cols.map(c=>{
         const v = c.type==="year"
           ? evoIndex.sections.reduce((s,sec)=> s+AGG.recurringSectionYearLumpValue(sec,c.year), 0)
           : evoIndex.sections.reduce((s,sec)=> s+AGG.recurringSectionMonthValue(sec,c.year,c.month), 0);
         const colAttrs = c.type==="year" ? `data-col-type="year" data-year="${c.year}"` : `data-col-type="month" data-year="${c.year}" data-month="${c.month}"`;
         const cls = c.type==="year" ? "recur-year-col" : "";
-        return `<td class="evo-col-val evo-val-cell ${cls} ${recValClass(v)}" data-global="1" ${colAttrs}>${v ? recFmtVal(v) : "—"}</td>`;
+        return `${U.valCellHtml(v, {cls:`${cls}`, attrs:`data-global="1" ${colAttrs}`})}`;
       }).join("")}
     </tr>
   `;
@@ -7407,12 +7612,12 @@ function buildRecurringTableHtml(evoIndex, cols){
       const v = c.type==="year" ? AGG.recurringSectionYearLumpValue(sec,c.year) : AGG.recurringSectionMonthValue(sec,c.year,c.month);
       const colAttrs = c.type==="year" ? `data-col-type="year" data-year="${c.year}"` : `data-col-type="month" data-year="${c.year}" data-month="${c.month}"`;
       const cls = c.type==="year" ? "recur-year-col" : "";
-      return `<td class="evo-col-val evo-val-cell ${cls} ${recValClass(v)}" data-section="${U.escHtml(sec.key)}" ${colAttrs}>${v ? recFmtVal(v) : "—"}</td>`;
+      return `${U.valCellHtml(v, {cls:`${cls}`, attrs:`data-section="${U.escHtml(sec.key)}" ${colAttrs}`})}`;
     }).join("");
     const secRow = `
       <tr class="evo-section-row" data-section-toggle="${U.escHtml(sec.key)}">
         <td class="evo-col-label"><span class="evo-chev ${collapsed?'':'open'}">▸</span>${U.escHtml(sec.label)}</td>
-        <td class="evo-col-total evo-val-cell ${recValClass(secTotal)}" data-section="${U.escHtml(sec.key)}">${secTotal ? recFmtVal(secTotal) : "—"}</td>
+        ${U.valCellHtml(secTotal, {total:true, attrs:`data-section="${U.escHtml(sec.key)}"`})}
         ${secCells}
       </tr>
     `;
@@ -7422,12 +7627,12 @@ function buildRecurringTableHtml(evoIndex, cols){
         const v = c.type==="year" ? AGG.recurringItemYearLumpValue(it,c.year) : AGG.recurringItemMonthValue(it,c.year,c.month);
         const colAttrs = c.type==="year" ? `data-col-type="year" data-year="${c.year}"` : `data-col-type="month" data-year="${c.year}" data-month="${c.month}"`;
         const cls = c.type==="year" ? "recur-year-col" : "";
-        return `<td class="evo-col-val evo-val-cell ${cls} ${recValClass(v)}" data-section="${U.escHtml(sec.key)}" data-item="${U.escHtml(it.key)}" ${colAttrs}>${v ? recFmtVal(v) : "—"}</td>`;
+        return `${U.valCellHtml(v, {cls:`${cls}`, attrs:`data-section="${U.escHtml(sec.key)}" data-item="${U.escHtml(it.key)}" ${colAttrs}`})}`;
       }).join("");
       return `
       <tr class="evo-item-row${collapsed?' hidden':''}" data-section-key="${U.escHtml(sec.key)}">
         <td class="evo-col-label" style="padding-left:22px;">${U.escHtml(it.label)}</td>
-        <td class="evo-col-total evo-val-cell ${recValClass(itTotal)}" data-section="${U.escHtml(sec.key)}" data-item="${U.escHtml(it.key)}">${itTotal ? recFmtVal(itTotal) : "—"}</td>
+        ${U.valCellHtml(itTotal, {total:true, attrs:`data-section="${U.escHtml(sec.key)}" data-item="${U.escHtml(it.key)}"`})}
         ${itCells}
       </tr>`;
     }).join("");
@@ -7441,20 +7646,12 @@ function wireRecurrent(evoIndex, cfg){
   const tableWrap = document.querySelector("#view-recurrent .evo-table-wrap");
   if(tableWrap) U.enableDragScroll(tableWrap);
 
-  const fromInput = document.getElementById("rec-from");
-  const toInput = document.getElementById("rec-to");
-  if(fromInput) fromInput.onchange = (e)=>{
-    cfg.periodFrom = e.target.value || cfg.periodFrom;
-    if(cfg.periodFrom>cfg.periodTo) cfg.periodTo = cfg.periodFrom;
-    Store.saveSettings();
-    renderRecurrent();
-  };
-  if(toInput) toInput.onchange = (e)=>{
-    cfg.periodTo = e.target.value || cfg.periodTo;
-    if(cfg.periodTo<cfg.periodFrom) cfg.periodFrom = cfg.periodTo;
-    Store.saveSettings();
-    renderRecurrent();
-  };
+  U.wirePeriodPill("rec", cfg, renderRecurrent);
+  const exportBtn = document.getElementById("rec-export-btn");
+  if(exportBtn) exportBtn.onclick = ()=> U.exportTableExcel(document.querySelector("#view-recurrent .evo-table"), {
+    fileBase: "recurrent", sheetName: "Récurrent", levelNames: ["Catégorie"],
+    info: [["Période (mois calculé)", cfg.periodFrom+" → "+cfg.periodTo]]
+  });
 
   const expandBtn = document.getElementById("rec-expand-toggle");
   if(expandBtn) expandBtn.onclick = ()=>{
@@ -7507,7 +7704,7 @@ function txnMatchesRecurringTarget(t, opts, cfg){
   if(opts.colType==="year") return tr.mode==="yearsplit" && tr.year===opts.year;
   // Colonne "Total" : même filtre de période que l'agrégation (mois calculé dans [periodFrom, periodTo])
   if(tr.mode==="month"){
-    const ym = tr.year+"-"+U.pad2(tr.month+1);
+    const ym = U.ymKey(tr.year, tr.month);
     return ym>=cfg.periodFrom && ym<=cfg.periodTo;
   }
   if(tr.mode==="yearsplit"){
@@ -7525,7 +7722,7 @@ function openRecurringTxnSheet(opts){
   rows.sort((a,b)=> b.date-a.date);
   const total = rows.reduce((s,t)=>s+t.montant,0);
   const label = opts.itemKey || opts.sectionKey || "Total";
-  const periodLabel = opts.colType==="month" ? recFmtYMLong(opts.year+"-"+U.pad2(opts.month+1))
+  const periodLabel = opts.colType==="month" ? recFmtYMLong(U.ymKey(opts.year, opts.month))
     : opts.colType==="year" ? ("Année "+opts.year+" (montant non réparti)")
     : (cfg.periodFrom===cfg.periodTo ? recFmtYMLong(cfg.periodFrom) : recFmtYM(cfg.periodFrom)+" → "+recFmtYM(cfg.periodTo));
 
@@ -7580,8 +7777,7 @@ let mgrPerson = "moi";
 const REV_PERSON_LABEL = {moi:"Moi", conjoint:"Ma femme"};
 
 function revCfg(){ return Store.settings.revenus; }
-const revFmtVal = U.fmtWholeSigned; // toujours 0 décimale, comme Évolution/Récurrent
-const revValClass = U.signClass;
+// Toujours 0 décimale, comme Évolution/Récurrent : cellules rendues par U.valCellHtml.
 
 /* Calcule par défaut la période la plus large couvrant les données déjà connues du module (transactions
    récurrentes, montants manuels déjà saisis, salaire "Ma femme" du Budget), pour ne rien masquer au
@@ -7589,27 +7785,21 @@ const revValClass = U.signClass;
 function ensureRevenusPeriod(){
   const cfg = revCfg();
   if(cfg.periodFrom && cfg.periodTo) return;
-  let minYM=null, maxYM=null;
-  function consider(ym){ if(!ym) return; if(minYM==null||ym<minYM) minYM=ym; if(maxYM==null||ym>maxYM) maxYM=ym; }
-  Store.transactions.forEach(t=>{
-    if(t.type==="Transfer") return;
-    const tr = t.transform;
-    if(!tr || tr.mode==="same") return;
-    consider(tr.mode==="month" ? (tr.year+"-"+U.pad2(tr.month+1)) : (tr.year+"-12"));
-  });
+  const b = AGG.addRecurringBounds(U.ymBounds());
+  // Montants manuels : clés "AAAA-MM" ou "AAAA" (année, ancrée sur décembre par ymBounds).
   ["moi","conjoint"].forEach(p=>{
-    (cfg[p].lines||[]).forEach(l=>{
-      if(l.type==="manual" && l.values) Object.keys(l.values).forEach(consider);
+    ["lines","transferOut","transferIn"].forEach(bucket=>{
+      (cfg[p][bucket]||[]).forEach(l=>{
+        if(l.type==="manual" && l.values) Object.keys(l.values).forEach(b.add);
+      });
     });
   });
   Object.keys(Store.settings.budget.salaryEntries||{}).forEach(ym=>{
     const e = Store.settings.budget.salaryEntries[ym];
-    if(e && e.femme!=null) consider(ym);
+    if(e && e.femme!=null) b.add(ym);
   });
-  const now = new Date();
-  const nowYM = now.getFullYear()+"-"+U.pad2(now.getMonth()+1);
-  cfg.periodFrom = minYM || nowYM;
-  cfg.periodTo = maxYM || nowYM;
+  cfg.periodFrom = b.min || U.nowYM();
+  cfg.periodTo = b.max || U.nowYM();
   Store.saveSettings();
 }
 
@@ -7628,13 +7818,7 @@ function revRecurringItemFor(index, categorie, label){
   return sec.items.find(it=>it.label===label) || null;
 }
 
-function revMonthsInRange(from, to){
-  const [fy,fm] = from.split("-").map(Number);
-  const [ty,tm] = to.split("-").map(Number);
-  const arr=[]; let y=fy,m=fm,guard=0;
-  while((y<ty || (y===ty&&m<=tm)) && guard<1200){ arr.push(y+"-"+U.pad2(m)); m++; if(m>12){m=1;y++;} guard++; }
-  return arr;
-}
+const revMonthsInRange = U.ymRange;
 function revYearsList(){
   const cfg = revCfg();
   const fy = Number(cfg.periodFrom.split("-")[0]), ty = Number(cfg.periodTo.split("-")[0]);
@@ -7717,7 +7901,7 @@ function revPersonColValue(person, col, recIndex){ return revPersonBeforeColValu
 function revPersonTotalValue(person, recIndex){ return revPersonBeforeTotalValue(person,recIndex) + revPersonTransferTotalValue(person,recIndex); }
 
 function revDrillColumnsFor(year, recIndex){
-  const cols = Array.from({length:12}, (_,m)=>({type:"month", year, month:m, ym:year+"-"+U.pad2(m+1)}));
+  const cols = Array.from({length:12}, (_,m)=>({type:"month", year, month:m, ym:U.ymKey(year, m)}));
   const hasLump = recIndex.sections.some(sec=> sec.items.some(it=> (it.yearValues.get(String(year))||0)!==0));
   if(hasLump) cols.push({type:"lump", year});
   return cols;
@@ -7779,7 +7963,8 @@ function revAllSectionKeysFor(cfg, p){
 function renderRevenus(){
   const view = document.getElementById("view-revenus");
   if(Store.transactions.length===0){
-    view.innerHTML = `<div class="section" style="padding-top:14px;"><div class="empty-state">${ICONS.inbox}<h3>Aucune donnée</h3><p>Importez vos données pour voir vos revenus.</p></div></div>`;
+    view.innerHTML = `<div class="section" style="padding-top:14px;">${U.emptyStateHtml({title:"Aucune donnée", text:"Importez vos données pour voir vos revenus."})}</div>`;
+    U.wireEmptyState(view);
     return;
   }
   const cfg = revCfg();
@@ -7798,31 +7983,24 @@ function renderRevenus(){
   const cols = drillYear!=null ? revDrillColumnsFor(drillYear, recIndex) : revYearsList().map(y=>({type:"year", year:y}));
   const allExpanded = !!cfg.groupsExpanded;
   const groupFilterCount = (cfg.groupFilter||[]).length;
+  const hasAnyLine = ["moi","conjoint"].some(p=>(cfg[p].lines||[]).length || (cfg[p].transferOut||[]).length || (cfg[p].transferIn||[]).length);
 
   const headerHtml = `
     <div class="section" style="padding-top:14px;">
       <div style="font-size:12px;color:var(--text-sub);line-height:1.4;margin:0 4px 12px;">
         Répartition des revenus entre vous deux, mois calculé. Touchez une année pour voir le détail par mois ; touchez un montant souligné pour le modifier.
       </div>
-      <div style="display:flex;align-items:center;gap:6px;background:var(--card);border-radius:100px;padding:7px 8px 7px 16px;margin:0 4px 12px;box-shadow:var(--shadow-1);">
-        <span style="font-size:12px;font-weight:700;color:var(--text-sub);flex:0 0 auto;">Période</span>
-        <input type="month" id="rev-from" value="${cfg.periodFrom}" class="u-tab-btn">
-        <span class="u-faint-fixed">→</span>
-        <input type="month" id="rev-to" value="${cfg.periodTo}" class="u-tab-btn">
-      </div>
+      ${U.periodPillHtml("rev", cfg.periodFrom, cfg.periodTo)}
       <div style="display:flex;gap:8px;margin:0 4px 12px;flex-wrap:wrap;align-items:center;">
         <button type="button" class="btn btn-ghost btn-sm" id="rev-filter-btn">${ICONS.filter} Groupes${groupFilterCount?` (${groupFilterCount})`:""}</button>
         <button type="button" class="btn btn-ghost btn-sm" id="rev-manage-btn">${ICONS.edit} Gérer</button>
-        <button type="button" class="txn-view-pill" id="rev-expand-toggle" style="margin-left:auto;">
-          <span style="display:flex;transform:rotate(${allExpanded?90:-90}deg);">${ICONS.arrowLeft}</span>
-          <span>${allExpanded?"Tout replier":"Tout déplier"}</span>
-        </button>
+        <span style="margin-left:auto;">${hasAnyLine ? U.exportPillHtml("rev-export-btn", "Exporter le tableau affiché en Excel") : ""}</span>
+        ${U.expandPillHtml("rev-expand-toggle", allExpanded)}
       </div>
       ${drillYear!=null ? `<button type="button" class="btn btn-ghost btn-sm" id="rev-back-btn" style="margin:0 4px 12px;">${ICONS.arrowLeft} Retour aux années</button>` : ""}
     </div>
   `;
 
-  const hasAnyLine = ["moi","conjoint"].some(p=>(cfg[p].lines||[]).length || (cfg[p].transferOut||[]).length || (cfg[p].transferIn||[]).length);
   const tableHtml = hasAnyLine
     ? buildRevenusTableHtml(cfg, recIndex, cols)
     : `<div class="empty-state" style="padding:32px 20px;">${ICONS.inbox}<h3>Aucune ligne configurée</h3><p>Touchez « Gérer » pour ajouter vos premières lignes de revenus.</p></div>`;
@@ -7838,8 +8016,8 @@ function buildRevenusTableHtml(cfg, recIndex, cols){
       <th class="evo-col-total">Total</th>
       ${cols.map(c=>{
         if(c.type==="year") return `<th class="evo-col-val evo-year-header" data-year="${c.year}">${c.year}</th>`;
-        if(c.type==="lump") return `<th class="evo-col-val recur-year-col">${c.year}</th>`;
-        return `<th class="evo-col-val">${U.MONTHS_FR_SHORT[c.month]}</th>`;
+        if(c.type==="lump") return `<th class="evo-col-val recur-year-col" data-xl="${c.year} (année)">${c.year}</th>`;
+        return `<th class="evo-col-val" data-xl="${c.ym}">${U.MONTHS_FR_SHORT[c.month]}</th>`;
       }).join("")}
     </tr></thead>
   `;
@@ -7848,10 +8026,10 @@ function buildRevenusTableHtml(cfg, recIndex, cols){
   const totalRowHtml = `
     <tr class="evo-total-row">
       <td class="evo-col-label">Total</td>
-      <td class="evo-col-total evo-val-cell ${revValClass(grandTotal)}">${grandTotal ? revFmtVal(grandTotal) : "—"}</td>
+      ${U.valCellHtml(grandTotal, {total:true})}
       ${cols.map(c=>{
         const v = ["moi","conjoint"].reduce((s,p)=> s+revPersonColValue(cfg[p], c, recIndex), 0);
-        return `<td class="evo-col-val evo-val-cell ${c.type==='lump'?'recur-year-col':''} ${revValClass(v)}">${v ? revFmtVal(v) : "—"}</td>`;
+        return `${U.valCellHtml(v, {cls:`${c.type==='lump'?'recur-year-col':''}`})}`;
       }).join("")}
     </tr>
   `;
@@ -7859,7 +8037,7 @@ function buildRevenusTableHtml(cfg, recIndex, cols){
   function rowCells(valueFn){
     return cols.map(c=>{
       const v = valueFn(c);
-      return `<td class="evo-col-val evo-val-cell ${c.type==='lump'?'recur-year-col':''} ${revValClass(v)}">${v ? revFmtVal(v) : "—"}</td>`;
+      return `${U.valCellHtml(v, {cls:`${c.type==='lump'?'recur-year-col':''}`})}`;
     }).join("");
   }
   function lineRowHtml(line, person, secKey, hidden, indent){
@@ -7873,14 +8051,14 @@ function buildRevenusTableHtml(cfg, recIndex, cols){
             ? `data-edit-line="${U.escHtml(line.id)}" data-edit-person="${person}" data-edit-year="${c.year}"`
             : `data-edit-line="${U.escHtml(line.id)}" data-edit-person="${person}" data-edit-ym="${c.ym}"`)
         : "";
-      return `<td class="evo-col-val evo-val-cell ${c.type==='lump'?'recur-year-col':''} ${canEdit?'rev-editable':''} ${revValClass(v)}" ${attrs}>${v ? revFmtVal(v) : "—"}</td>`;
+      return `${U.valCellHtml(v, {cls:`${c.type==='lump'?'recur-year-col':''} ${canEdit?'rev-editable':''}`, attrs:`${attrs}`})}`;
     }).join("");
     const typeLabel = line.type==="recurring" ? " · récurrent" : (line.type==="budgetSalary" ? " · budget" : "");
     const signLabel = revLineSign(line)===-1 ? ` <span style="color:var(--expense);">(signe −)</span>` : "";
     return `
     <tr class="evo-item-row${hidden?' hidden':''}" data-sec-key="${U.escHtml(secKey)}">
       <td class="evo-col-label" style="padding-left:${indent}px;font-size:12px;">${U.escHtml(line.label)}<span style="color:var(--text-faint);">${typeLabel}</span>${signLabel}</td>
-      <td class="evo-col-total evo-val-cell ${revValClass(lTotal)}">${lTotal ? revFmtVal(lTotal) : "—"}</td>
+      ${U.valCellHtml(lTotal, {total:true})}
       ${lCells}
     </tr>`;
   }
@@ -7890,9 +8068,9 @@ function buildRevenusTableHtml(cfg, recIndex, cols){
     const pTotal = revPersonTotalValue(person, recIndex);
     const pCollapsed = revCollapsedPersons.has(p);
     const pRow = `
-      <tr class="evo-section-row rev-person-row" data-person-toggle="${p}">
+      <tr class="evo-section-row rev-person-row" data-xl-level="0" data-person-toggle="${p}">
         <td class="evo-col-label"><span class="evo-chev ${pCollapsed?'':'open'}">▸</span>${U.escHtml(REV_PERSON_LABEL[p])}</td>
-        <td class="evo-col-total evo-val-cell ${revValClass(pTotal)}">${pTotal ? revFmtVal(pTotal) : "—"}</td>
+        ${U.valCellHtml(pTotal, {total:true})}
         ${rowCells(c=> revPersonColValue(person, c, recIndex))}
       </tr>
     `;
@@ -7904,9 +8082,9 @@ function buildRevenusTableHtml(cfg, recIndex, cols){
     const avantCollapsed = revCollapsedSections.has(avantKey);
     const avantTotal = revPersonBeforeTotalValue(person, recIndex);
     const avantRow = `
-      <tr class="evo-section-row rev-cat-row${pCollapsed?' hidden':''}" data-sec-toggle="${U.escHtml(avantKey)}">
+      <tr class="evo-section-row rev-cat-row${pCollapsed?' hidden':''}" data-xl-level="1" data-sec-toggle="${U.escHtml(avantKey)}">
         <td class="evo-col-label" style="padding-left:22px;"><span class="evo-chev ${avantCollapsed?'':'open'}">▸</span>Avant transfert</td>
-        <td class="evo-col-total evo-val-cell ${revValClass(avantTotal)}">${avantTotal ? revFmtVal(avantTotal) : "—"}</td>
+        ${U.valCellHtml(avantTotal, {total:true})}
         ${rowCells(c=> revPersonBeforeColValue(person,c,recIndex))}
       </tr>
     `;
@@ -7919,9 +8097,9 @@ function buildRevenusTableHtml(cfg, recIndex, cols){
     const transTotal = revPersonTransferTotalValue(person, recIndex);
     const transHidden = pCollapsed || transCollapsed;
     const transRow = `
-      <tr class="evo-section-row rev-cat-row${pCollapsed?' hidden':''}" data-sec-toggle="${U.escHtml(transKey)}">
+      <tr class="evo-section-row rev-cat-row${pCollapsed?' hidden':''}" data-xl-level="1" data-sec-toggle="${U.escHtml(transKey)}">
         <td class="evo-col-label" style="padding-left:22px;"><span class="evo-chev ${transCollapsed?'':'open'}">▸</span>Transfert</td>
-        <td class="evo-col-total evo-val-cell ${revValClass(transTotal)}">${transTotal ? revFmtVal(transTotal) : "—"}</td>
+        ${U.valCellHtml(transTotal, {total:true})}
         ${rowCells(c=> revPersonTransferColValue(person,c,recIndex))}
       </tr>
     `;
@@ -7932,9 +8110,9 @@ function buildRevenusTableHtml(cfg, recIndex, cols){
       const lines = person[bucket]||[];
       const bucketTotal = revLinesTotalValue(lines, recIndex);
       const bucketRow = `
-        <tr class="evo-section-row rev-cat-row${transHidden?' hidden':''}" data-sec-toggle="${U.escHtml(bucketKey)}">
+        <tr class="evo-section-row rev-cat-row${transHidden?' hidden':''}" data-xl-level="2" data-sec-toggle="${U.escHtml(bucketKey)}">
           <td class="evo-col-label" style="padding-left:22px;"><span class="evo-chev ${bucketCollapsed?'':'open'}">▸</span>${U.escHtml(label)}</td>
-          <td class="evo-col-total evo-val-cell ${revValClass(bucketTotal)}">${bucketTotal ? revFmtVal(bucketTotal) : "—"}</td>
+          ${U.valCellHtml(bucketTotal, {total:true})}
           ${rowCells(c=> revLinesColValue(lines,c,recIndex))}
         </tr>
       `;
@@ -7955,22 +8133,14 @@ function wireRevenus(cfg, recIndex, cols){
   const tableWrap = document.querySelector("#view-revenus .evo-table-wrap");
   if(tableWrap) U.enableDragScroll(tableWrap);
 
-  const fromInput = document.getElementById("rev-from");
-  const toInput = document.getElementById("rev-to");
-  if(fromInput) fromInput.onchange = (e)=>{
-    cfg.periodFrom = e.target.value || cfg.periodFrom;
-    if(cfg.periodFrom>cfg.periodTo) cfg.periodTo = cfg.periodFrom;
-    Store.saveSettings();
-    drillYear = null;
-    renderRevenus();
-  };
-  if(toInput) toInput.onchange = (e)=>{
-    cfg.periodTo = e.target.value || cfg.periodTo;
-    if(cfg.periodTo<cfg.periodFrom) cfg.periodFrom = cfg.periodTo;
-    Store.saveSettings();
-    drillYear = null;
-    renderRevenus();
-  };
+  U.wirePeriodPill("rev", cfg, ()=>{ drillYear = null; renderRevenus(); });
+  const exportBtn = document.getElementById("rev-export-btn");
+  if(exportBtn) exportBtn.onclick = ()=> U.exportTableExcel(document.querySelector("#view-revenus .evo-table"), {
+    fileBase: "revenus", sheetName: "Revenus", levelNames: ["Personne","Bloc","Sous-bloc"],
+    info: [["Période (mois calculé)", cfg.periodFrom+" → "+cfg.periodTo],
+           ["Filtre groupes (lignes récurrentes)", (cfg.groupFilter||[]).join(", ") || "Aucun"],
+           ["Colonnes", drillYear!=null ? "Mois de "+drillYear : "Années"]]
+  });
 
   const backBtn = document.getElementById("rev-back-btn");
   if(backBtn) backBtn.onclick = ()=>{ drillYear = null; renderRevenus(); };
@@ -8033,7 +8203,7 @@ function openRevYearEditor(person, lineId, year){
     }
     return (line.values && line.values[ym]!=null) ? line.values[ym] : "";
   }
-  const months = Array.from({length:12},(_,m)=> year+"-"+U.pad2(m+1));
+  const months = Array.from({length:12},(_,m)=> U.ymKey(year, m));
   const rowsHtml = months.map((ym,i)=>{
     const val = currentFor(ym);
     return `
@@ -8203,8 +8373,8 @@ function avantLinesCardHtml(personKey){
             </span>
             <div style="display:flex;gap:2px;flex:0 0 auto;">
               ${signBtnHtml(l, `data-line-sign="${U.escHtml(l.id)}"`)}
-              <button type="button" class="icon-btn" data-line-up="${U.escHtml(l.id)}" ${li===0?'disabled style="opacity:.3;"':''}>${ICONS.arrowLeft.replace('<svg ','<svg style="transform:rotate(90deg);width:15px;height:15px;" ')}</button>
-              <button type="button" class="icon-btn" data-line-down="${U.escHtml(l.id)}" ${li===lines.length-1?'disabled style="opacity:.3;"':''}>${ICONS.arrowLeft.replace('<svg ','<svg style="transform:rotate(-90deg);width:15px;height:15px;" ')}</button>
+              <button type="button" class="icon-btn" data-line-up="${U.escHtml(l.id)}" ${li===0?'disabled':''}>${ICONS.arrowLeft.replace('<svg ','<svg style="transform:rotate(90deg);width:15px;height:15px;" ')}</button>
+              <button type="button" class="icon-btn" data-line-down="${U.escHtml(l.id)}" ${li===lines.length-1?'disabled':''}>${ICONS.arrowLeft.replace('<svg ','<svg style="transform:rotate(-90deg);width:15px;height:15px;" ')}</button>
               ${l.type==="manual" ? `<button type="button" class="icon-btn" data-line-rename="${U.escHtml(l.id)}">${ICONS.edit}</button>` : ""}
               <button type="button" class="icon-btn" data-line-del="${U.escHtml(l.id)}">${ICONS.trash}</button>
             </div>
@@ -8565,7 +8735,7 @@ const AGG = window.__SF_AGG;
 const APP = window.__SF_APP;
 const ICONS = U.ICONS;
 
-const TYPE_LABELS = {Income:"Revenus", Expense:"Dépenses", Transfer:"Transferts"};
+const TYPE_LABELS = U.TYPE_LABELS_FR;
 const FILTER_TO_TXNFIELD = {comptes:"compte", groupes:"groupe", categories:"categorie", personnes:"personne"};
 
 const MENU_ITEMS = [
@@ -9761,33 +9931,20 @@ function voyageMonthToDateObj(ym){
 function exportExcel(scope){
   scope = scope || {transactions:true, params:true, sante:false};
   if(!U.xlsxAvailable()){ APP.showToast(U.XLSX_MISSING_MSG); return; }
-  const wb = buildExcelWorkbook(scope);
   const parts = [];
   if(scope.transactions) parts.push("transactions");
   if(scope.params) parts.push("parametres");
   if(scope.sante) parts.push("sante");
   const suffix = parts.length===3 ? "" : "_"+parts.join("_");
-  const stamp = U.toISO(new Date());
-  XLSX.writeFile(wb, "suivi_financier"+suffix+"_"+stamp+".xlsx");
-  APP.showToast("Export Excel généré");
+  U.downloadWorkbook(buildExcelWorkbook(scope), "suivi_financier"+suffix);
 }
 /* Construit le classeur multi-feuilles de l'export Excel (sans le télécharger) — partagé entre l'export
    manuel (exportExcel) et le miroir Excel déposé sur Google Drive par la synchronisation (§10). */
 function buildExcelWorkbook(scope){
-  const wb = XLSX.utils.book_new();
+  const specs = [];
 
   if(scope.transactions){
-    const header = ["Date","Type","Montant","Catégorie","Personne","Compte","Compte cible","Groupe","Remarque"];
-    const typeLabelFr = {Income:"Revenu", Expense:"Dépense", Transfer:"Transfert"};
-    const data = [header];
-    Store.transactions.forEach(t=>{
-      data.push([
-        t.date, typeLabelFr[t.type]||t.type, t.montant, t.categorie, t.personne, t.compte, t.compteCible, t.groupe, t.remarque
-      ]);
-    });
-    const wsTxn = XLSX.utils.aoa_to_sheet(data, {cellDates:true});
-    U.setDateColumnFormat(wsTxn, 0, 1, data.length-1);
-    XLSX.utils.book_append_sheet(wb, wsTxn, "Transactions");
+    specs.push({name:"Transactions", rows:[U.TXN_XLSX_HEADER].concat(Store.transactions.map(U.txnXlsxRow)), dateCols:[0]});
   }
 
   if(scope.params){
@@ -9847,26 +10004,18 @@ function buildExcelWorkbook(scope){
         co?co[0]:"", co?(co[1]==="Income"?"Revenus":"Dépenses"):""
       ]);
     }
-    const wsParams = XLSX.utils.aoa_to_sheet(pData, {cellDates:true});
-    U.setDateColumnFormat(wsParams, 3, 1, pData.length-1);
-    U.setDateColumnFormat(wsParams, 4, 1, pData.length-1);
-    U.setDateColumnFormat(wsParams, 5, 1, pData.length-1);
-    XLSX.utils.book_append_sheet(wb, wsParams, "Paramètres");
+    specs.push({name:"Paramètres", rows:pData, dateCols:[3,4,5]});
 
     const adj = (Store.settings.budget||{}).adjustments || [];
     const aHeader = ["Mois","Groupe","Catégorie","Montant","Remarque","Amorti","Vue","Vue uniquement"];
     const aData = [aHeader].concat(adj.map(a=>[U.ymToShort(a.month||""), a.groupe||"", a.categorie||"", a.montant||0, a.remarque||"", a.amorti?"Oui":"Non", a.montantScope==="both"?"Les deux":(a.montantScope==="couple"?"Couple":"Perso"), (a.montantViewOnly&&a.montantScope!=="both")?"Oui":"Non"]));
-    const wsBudget = XLSX.utils.aoa_to_sheet(aData);
-    U.setTextColumnFormat(wsBudget, 0, 1, aData.length-1);
-    XLSX.utils.book_append_sheet(wb, wsBudget, "Budget");
+    specs.push({name:"Budget", rows:aData, textCols:[0]});
 
     const b = Store.settings.budget || {};
     const salEntries = Object.entries(b.salaryEntries || {}).sort((x,y)=>x[0].localeCompare(y[0]));
     const salHeader = ["Mois","Moi","Ma femme"];
     const salData = [salHeader].concat(salEntries.map(([month, e])=>[U.ymToShort(month), e.moi==null?"":e.moi, e.femme==null?"":e.femme]));
-    const wsSal = XLSX.utils.aoa_to_sheet(salData);
-    U.setTextColumnFormat(wsSal, 0, 1, salData.length-1);
-    XLSX.utils.book_append_sheet(wb, wsSal, "Budget_Salaires");
+    specs.push({name:"Budget_Salaires", rows:salData, textCols:[0]});
 
     const cmp = b.compare || {};
     const predefEntries = Object.entries(cmp.predefined || {}).sort((x,y)=>x[0].localeCompare(y[0]));
@@ -9876,7 +10025,7 @@ function buildExcelWorkbook(scope){
       const parts = key.split("::cat::");
       return [parts[0]||"", parts.length>1?parts[1]:"", montant];
     }));
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(predefData), "Budget_Predefini");
+    specs.push({name:"Budget_Predefini", rows:predefData});
 
     // Onglet Revenus (Moi / Ma femme) — lignes à plat (manuelles, récurrentes ou salaire synchronisé, plus
     // de regroupement par catégorie intermédiaire) dans l'ordre d'affichage, et montants des lignes
@@ -9911,20 +10060,14 @@ function buildExcelWorkbook(scope){
       (p.transferOut||[]).forEach(line=> exportRevLine(label, REV_TRANSFER_OUT_SENTINEL, line));
       (p.transferIn||[]).forEach(line=> exportRevLine(label, REV_TRANSFER_IN_SENTINEL, line));
     });
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Personne","Catégorie","Ligne","Type","Catégorie récurrente","Signe"], ...revLinesRows]), "Revenus_Lignes");
-    const wsRevMontants = XLSX.utils.aoa_to_sheet([["Personne","Catégorie","Ligne","Mois","Montant"], ...revMontantsRows]);
-    U.setTextColumnFormat(wsRevMontants, 3, 1, revMontantsRows.length);
-    XLSX.utils.book_append_sheet(wb, wsRevMontants, "Revenus_Montants");
+    specs.push({name:"Revenus_Lignes", rows:[["Personne","Catégorie","Ligne","Type","Catégorie récurrente","Signe"], ...revLinesRows]});
+    specs.push({name:"Revenus_Montants", rows:[["Personne","Catégorie","Ligne","Mois","Montant"], ...revMontantsRows], textCols:[3]});
   }
 
-  if(scope.sante && window.__SF_SANTE_DATA && window.__SF_SANTE_DATA.buildSanteExportRows && Store.santeItems.length){
-    const s = window.__SF_SANTE_DATA.buildSanteExportRows();
-    const sData = [s.header, ...s.rows];
-    const wsSante = XLSX.utils.aoa_to_sheet(sData, {cellDates:true});
-    s.dateCols.forEach(col=> U.setDateColumnFormat(wsSante, col, 1, sData.length-1));
-    XLSX.utils.book_append_sheet(wb, wsSante, "Santé");
+  if(scope.sante && window.__SF_SANTE_DATA && Store.santeItems.length){
+    specs.push(window.__SF_SANTE_DATA.santeSheetSpec(Store.santeItems));
   }
-  return wb;
+  return U.buildWorkbook(specs);
 }
 
 /* Modal dédiée à l'export Excel : Transactions / Paramètres / Santé sont indépendants (cases à cocher),
@@ -11482,10 +11625,7 @@ const SFilters = {
     if(this.statuts.size && !this.statuts.has(it.statut)) return false;
     if(this.devises.size && !this.devises.has(it.devise)) return false;
     if(this.termine.size && !this.termine.has(it.termine ? "done" : "pending")) return false;
-    if(this.groupes.size){
-      const gBase = it.groupe ? U.baseGroupe(it.groupe) : "";
-      if(!this.groupes.has(it.groupe) && !this.groupes.has(gBase)) return false;
-    }
+    if(this.groupes.size && !AGG.groupFilterMatches(this.groupes, it.groupe)) return false;
     if(this.search){
       const s = U.normalize(this.search);
       const hay = U.normalize([it.beneficiaire,it.medecin,it.typePrestation,it.statut,it.groupe,it.mutuelle].join(" "));
@@ -11497,6 +11637,19 @@ const SFilters = {
 window.__SF_SANTE_FILTERS = SFilters;
 
 function applySanteFilters(items){ return items.filter(it=>SFilters.matches(it)); }
+/* Résumé texte des filtres Santé actifs (feuille "Infos" de l'export de la liste filtrée). */
+function santeFilterSummary(){
+  const parts = [];
+  const add = (label, set, map)=>{ if(set.size) parts.push(label+" : "+Array.from(set).map(v=> map ? (map[v]||v) : v).join(", ")); };
+  add("Bénéficiaire", SFilters.beneficiaires);
+  add("Prestation", SFilters.prestations);
+  add("Statut", SFilters.statuts);
+  add("Devise", SFilters.devises);
+  add("Groupe", SFilters.groupes);
+  add("Terminé", SFilters.termine, {done:"Terminé", pending:"En cours"});
+  if(SFilters.search) parts.push('Recherche : "'+SFilters.search+'"');
+  return parts.join(" · ");
+}
 
 /* ---------------- Agrégation ---------------- */
 function distinctSante(field){
@@ -11544,7 +11697,7 @@ function santeGroupInfo(it, groupBy){
   if(groupBy==="date"){
     const d = new Date(it.dateSoin+"T00:00:00");
     const y=d.getFullYear(), m=d.getMonth();
-    return {key:y+"-"+U.pad2(m+1), label:U.fmtMonthYearCap(y,m), sortVal:y*12+m};
+    return {key:U.ymKey(y, m), label:U.fmtMonthYearCap(y,m), sortVal:y*12+m};
   }
   if(groupBy==="termine"){
     return it.termine ? {key:"done", label:"Terminé"} : {key:"pending", label:"Non terminé"};
@@ -11693,11 +11846,12 @@ function renderSante(){
       ${amtMode!=="net" ? `<span>Net ${U.fmtMoney(totals.net)}</span>` : ""}
       <span>Ma part ${U.fmtMoney(totals.maPart)}</span>
     </div>
-    <div style="display:flex;justify-content:flex-start;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
       <button type="button" class="txn-view-pill" id="sante-view-indicator">
         ${ICONS.layers}<span>${U.escHtml(SANTE_GROUPBY_LABEL[santeGroupBy])} · ${U.escHtml(SANTE_AMOUNT_SHORT[amtMode])}</span>
         <span class="tvp-chev" style="display:flex;transform:rotate(180deg);">${ICONS.arrowLeft}</span>
       </button>
+      ${filtered.length ? U.exportPillHtml("sante-export-btn", "Exporter les soins affichés en Excel") : ""}
     </div>
   </div>`;
 
@@ -11709,10 +11863,11 @@ function renderSante(){
     return;
   }
 
-  html += `<div class="section" id="sante-list-section" style="padding-left:12px;padding-right:12px;"></div>`;
+  html += `<div class="section card-grid" id="sante-list-section" style="padding-left:12px;padding-right:12px;"></div>`;
   view.innerHTML = html;
   wireSanteViewIndicator();
   wireSanteSettingsBtn();
+  document.getElementById("sante-export-btn").onclick = ()=> exportSanteExcel(filtered);
 
   const listSection = document.getElementById("sante-list-section");
   const groups = computeSanteGroups(filtered, santeGroupBy);
@@ -12248,11 +12403,11 @@ const SANTE_XLSX_HEADER = ["Date du soin","Bénéficiaire","Devise","Montant €
   "Remb. tiers payant €","Date remb. tiers","Remb. sécu €","Date remb. sécu","Remb. mutuelle €","Date remb. mutuelle","Groupe","Mutuelle","Part moi (%)","Terminé"];
 const SANTE_DATE_COLS = [0,8,10,12,14]; // index des colonnes date dans SANTE_XLSX_HEADER
 
-/* Construit les lignes (avec objets Date, pas encore de worksheet) de l'onglet Santé — factorisé pour être
-   réutilisé à la fois par l'export dédié ci-dessous (exportSanteExcel) et par l'export unifié Transactions/
-   Paramètres/Santé du module Menu (cf. window.__SF_MENU / exportExcel), qui compose son propre classeur. */
-function buildSanteExportRows(){
-  const rows = Store.santeItems.map(it=>[
+/* Feuille "Santé" (spec U.makeSheet) pour une liste de soins — partagée par l'export dédié des réglages
+   Santé (tous les soins), l'export de la liste filtrée (bouton ⬇ de l'onglet) et l'export unifié
+   Transactions/Paramètres/Santé du Menu (buildExcelWorkbook). Mêmes colonnes que l'import (rowToSanteItem). */
+function santeSheetSpec(items){
+  const rows = items.map(it=>[
     U.isoToDateObj(it.dateSoin), it.beneficiaire, it.devise, it.montantEur, it.montantDevise,
     it.medecin, it.typePrestation, it.statut, U.isoToDateObj(it.statutDate),
     it.rembTiersMontant, U.isoToDateObj(it.rembTiersDate),
@@ -12260,21 +12415,23 @@ function buildSanteExportRows(){
     it.rembMutuelleMontant, U.isoToDateObj(it.rembMutuelleDate),
     it.groupe, it.mutuelle, it.partMoi, it.termine ? "Oui" : "Non"
   ]);
-  return {header: SANTE_XLSX_HEADER.slice(), rows, dateCols: SANTE_DATE_COLS.slice()};
+  return {name:"Santé", rows:[SANTE_XLSX_HEADER.slice()].concat(rows), dateCols:SANTE_DATE_COLS.slice()};
 }
 
-function exportSanteExcel(){
-  if(Store.santeItems.length===0){ APP.showToast("Aucun soin à exporter"); return; }
-  if(!U.xlsxAvailable()){ APP.showToast(U.XLSX_MISSING_MSG); return; }
-  const {header, rows, dateCols} = buildSanteExportRows();
-  const data = [header, ...rows];
-  const ws = XLSX.utils.aoa_to_sheet(data, {cellDates:true});
-  dateCols.forEach(col=> U.setDateColumnFormat(ws, col, 1, data.length-1));
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Santé");
-  const stamp = U.toISO(new Date());
-  XLSX.writeFile(wb, "suivi_financier_sante_"+stamp+".xlsx");
-  APP.showToast("Export Excel généré");
+/* items absent = tous les soins (réglages Santé) ; sinon la liste filtrée affichée (+ feuille Infos). */
+function exportSanteExcel(items){
+  const filtered = Array.isArray(items);
+  const list = filtered ? items : Store.santeItems;
+  if(list.length===0){ APP.showToast("Aucun soin à exporter"); return; }
+  const specs = [santeSheetSpec(list)];
+  if(filtered){
+    specs.push(U.infoSheetSpec([
+      ["Soins exportés", list.length+" / "+Store.santeItems.length],
+      ["Filtres", santeFilterSummary() || "Aucun"],
+      ["Regroupement", SANTE_GROUPBY_LABEL[santeGroupBy]],
+    ]));
+  }
+  U.downloadWorkbook(specs, filtered ? "suivi_financier_sante_filtre" : "suivi_financier_sante");
 }
 
 
@@ -12376,7 +12533,7 @@ function registerNewListValuesFromItems(items){
   });
   Store.saveSettings();
 }
-window.__SF_SANTE_DATA = {importSanteItems, importSanteSettings, registerNewListValuesFromItems, rowToSanteItem, buildSanteId, sanitizeItem, buildSanteExportRows};
+window.__SF_SANTE_DATA = {importSanteItems, importSanteSettings, registerNewListValuesFromItems, rowToSanteItem, buildSanteId, sanitizeItem, santeSheetSpec};
 
 let santeParsedImport = null; // {items, skipped, total, fileName}
 

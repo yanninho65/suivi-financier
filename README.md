@@ -1,6 +1,6 @@
 # Suivi financier — état du projet (référence pour Claude)
 
-**Version documentée : `v 2026.12.02.14.40`** — comparer à `APP_VERSION` (tête du `<script>` de `index.html`, format `v AAAA.MM.JJ.HH.MM`). Si différent, le code fait foi ; zones les plus mouvantes : §2, §4, §6.2–6.7, §7.2, §10.
+**Version documentée : `v 2026.12.02.18.00`** — comparer à `APP_VERSION` (tête du `<script>` de `index.html`, format `v AAAA.MM.JJ.HH.MM`). Si différent, le code fait foi ; zones les plus mouvantes : §2, §4, §6.2–6.7, §7.2, §10.
 
 **Fichiers** (tous déployés ensemble sur GitHub Pages ; Claude pousse lui-même chaque livraison sur `main` du dépôt `yanninho65/suivi-financier`) : `index.html` (application complète, vanilla JS, style Samsung One UI, mobile-first), `manifest.json`, `service-worker.js`, `icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, plus le compagnon `google-apps-script.gs` (relais Drive, §10 — ne jamais y écrire la vraie clé : dépôt public). CDN : SheetJS 0.18.5 (`defer`), Google Fonts. Pas de backend ; seule sortie de données : la synchro vers le Google Drive de l'utilisateur via son propre script (§10).
 
@@ -28,7 +28,7 @@
 
 ### 1.3 Date transformée (`computeTransform()`, depuis la Remarque)
 - suffixe `AA-MM` → affectée à ce mois (`month`) ;
-- suffixe `AAAA` → répartie sur les 12 mois (`yearsplit`) ; dans un contexte de période (Budget, Évolution "Mois transformé"), seule la part des mois de la période compte ;
+- suffixe `AAAA` → répartie sur les 12 mois (`yearsplit`) ; dans un contexte de période (Budget, Évolution "Mois calculé"), seule la part des mois de la période compte ;
 - sinon `same`.
 Calculé une fois au chargement/import, réutilisé tel quel par Budget (`computeGroupBudget`) et Évolution (`buildEvolutionIndex`).
 
@@ -72,8 +72,10 @@ Instances `window.__SF_GROUPMGR` (`hasDates:true, showKind:true`) et `window.__S
 - `obsoleteRules()` : bouton "N règle(s) obsolète(s) · Nettoyer" si une règle ne vise plus aucune transaction (comparaison `U.normalize` sur la base, exacte sur `full`) ; confirmation listant les règles.
 - **Piège** : les deux instances coexistent avec des ids identiques (`am-*`) → toute requête DOM doit être scopée au `sheet` local, jamais `document.getElementById`.
 
-#### Mois calculé — `AGG.getCalcMonthYM(t)` (source unique)
-1) groupe de type voyage **et** mois voyage renseigné → ce mois ; 2) `transform.mode==="month"` → mois transformé ; 3) mois réel. `yearsplit` n'est jamais éclaté ici. Utilisé par le regroupement et le filtre "Mois calculé".
+#### Mois calculé — priorité unique
+1) groupe de type voyage **et** mois voyage renseigné → ce mois ; 2) `transform.mode==="month"` → mois transformé ; 3) `yearsplit` ; 4) mois réel.
+- `AGG.getCalcMonthYM(t)` : un seul mois, `yearsplit` jamais éclaté → regroupement/filtre "Mois calculé", colonne "Mois calculé" de l'export filtré.
+- `AGG.txnMonthWeights(t, basis)` → `[{ym, weight}]` (`yearsplit` = 12 × 1/12 ; `basis==="reel"` → mois réel) : Budget (`voyageTxnMonths`) et Évolution base "Mois calculé" (tableau + `txnBucketsFor`).
 
 ### 2.5 Dates de début/fin → jours & moyennes (`Store.settings.groupDateRange = {[libellé]: {dateFrom, dateTo}}`)
 Jours = `dateTo − dateFrom + 1` ; Revenus/Dépenses/Total par jour sur `t.groupe === clé`, calculés en direct dans l'écran d'édition ; message si date manquante ou jours ≤ 0.
@@ -94,6 +96,7 @@ Menu en deux étapes (`MENU_ITEMS`) : **Période, Mois indiqué, Mois calculé, 
 - Mois indiqué / calculé (`"AAAA-MM"`) groupés par année (`moisGroupedHtml`) : l'en-tête d'année sélectionne l'année entière (pas de champ année).
 - Compte groupé par type (`comptesGroupedHtml`).
 - Groupe/Personne : `nestedFilterHtml` → `U.hierarchyCheckListHtml`/`U.wireHierarchyCheckList` (composant partagé avec Santé et Revenus) ; Personne : en-tête "Sans type" pour les non rattachées (`NESTED_DIM_CONFIG.personnes.noGroupLabel`).
+- Correspondance d'un filtre Groupe (en-têtes = groupes de groupe, enfants = libellés complets) : **`AGG.groupFilterMatches(set, groupe, groupeBase)`** (groupe de groupe résolu, libellé complet ou nom de base) — seule règle, utilisée par Transactions, Santé et Revenus (`buildRecurringIndex`).
 - Catégorie : Revenus A→Z puis Dépenses A→Z (`AGG.distinctValuesCategorieSorted`).
 
 ---
@@ -114,10 +117,11 @@ Solde total puis comptes par type (ordre `Store.settings.accountTypeOrder`, bout
 
 ### 6.2 Transactions
 **Bouton flottant** (`#floatbar-wrap`, Transactions et Santé) : Affichage (`openDisplayMenu`), Loupe (bascule barre ↔ champ de recherche), Filtre, Plus (`openTxnNew`).
+En-tête de liste : pastille de regroupement, pastille **⬇ Excel** (`exportFilteredTransactions`, §8 ; absente sans résultat), Tout déplier/replier.
 
 **11 regroupements** (`GROUPBY_LABEL`) : Compte, Type de compte, Jour, Mois indiqué, Mois calculé, Groupe, Période (= groupe de groupe), Catégorie, Personne, Groupe de personnes, Type. Groupe/Personne affichent le libellé brut ; la résolution vit dans Période/Groupe de personnes.
 
-**Cartes de groupe** (`computeTxnGroups`/`renderTxnGroupCards`, un rendu pour tous les modes) : `<details class="txn-group-card">`, en-tête libellé + nombre + total. Repliées par défaut ; état par groupe dans `APP.state.txnOpenGroups` (réinitialisé par `resetTxnPagination`) ; "Tout déplier/replier" = `Store.settings.txnGroupsExpanded` (valeur par défaut, efface les exceptions). Scroll infini (`setupTxnInfiniteScroll`, sentinelle, +20 groupes) ; "Afficher plus" manuel au-delà de 10 transactions dans un groupe.
+**Cartes de groupe** (`computeTxnGroups`/`renderTxnGroupCards`, un rendu pour tous les modes ; mode Catégorie : Revenus puis Dépenses selon `classifyCategoryTypes(Store.transactions)` — type calculé sur toutes les transactions, comme le filtre, le Budget et l'Évolution) : `<details class="txn-group-card">`, en-tête libellé + nombre + total. Repliées par défaut ; état par groupe dans `APP.state.txnOpenGroups` (réinitialisé par `resetTxnPagination`) ; "Tout déplier/replier" = `Store.settings.txnGroupsExpanded` (valeur par défaut, efface les exceptions). Scroll infini (`setupTxnInfiniteScroll`, sentinelle, +20 groupes) ; "Afficher plus" manuel au-delà de 10 transactions dans un groupe.
 
 **Carte transaction** (`makeTxnItemEl`) : bandeau acronyme coloré par type ; ligne 1 titre (`txnTitle`, multi-lignes) ; ligne 2 Catégorie · Personne ou virement (`txnLine2`) ; ligne 3 date · groupe (`txnLine3`) ; montant aligné en haut. Lignes 2–3 tronquées.
 
@@ -134,7 +138,7 @@ Solde total puis comptes par type (ordre `Store.settings.accountTypeOrder`, bout
 **Modes** : "Amort. + ajouts" (`cfg.mode==="amorti"`) / "Ajouts" (`"brut_ajout"`). **Vue détail** (`cfg.detailView`) : 3 colonnes cliquables (`.bg-detail-cell`, `filterKind` `reel|amorti|ajout|reel_ajout`, `bgKindIncluded`) — Réel+ajout · Amorti · Total, ou Brut · Ajout · Total.
 **Scope** Perso ×1 / Couple ×2 (transactions réelles seulement). **Vue** Total / Moyenne (÷ mois de la période affichée compris dans la borne d'amortissement `startMonth`→`endMonth` si définie — `amortBoundedMonths`).
 **Période affichée** (`periodFrom`/`periodTo`, `null` = non définie → `budgetDataMonthBounds()`). Élargir la période ne contourne jamais la fenêtre d'amortissement ni les bornages (`extraGroupEffectiveMonths`, salaires). Chaque moitié Début/Fin est une zone tactile `.u-month-zone` (`#bg-from-zone`/`#bg-to-zone`, `wireMonthTapZone`) : tout toucher ouvre le sélecteur natif via `openMonthPicker` (`input.showPicker()`, repli `focus()+click()`), sauf sur le ✕ (`.u-period-undef-btn`, → non définie).
-Quatre boutons : Amortissement (début, lissage, catégories amorties, "Ne pas distinguer les voyages"), Ajustements, Comparaison, Comptes exclus. Barre du haut : mode, ⬇ export Excel du budget affiché (`exportDisplayedBudget`), mois par mois, vue détail.
+Quatre boutons : Amortissement (début, lissage, catégories amorties, "Ne pas distinguer les voyages"), Ajustements, Comparaison, Comptes exclus (Amortissement / Comparaison / Comptes exclus = même gabarit `openBudgetSettingsSheet(titre, htmlFn, wireFn)`). Barre du haut (`U.toolBtnHtml`) : mode, mois par mois, ⬇ export Excel du budget affiché (`exportDisplayedBudget`), vue détail.
 
 - **En-tête figé** (comparaison ou vue détail) : `compareHeaderRowHtml`/`detailHeaderRowHtml`, `position:sticky;top:0`, enfant direct de la section qui contient toutes les cartes.
 - **Carte de groupe** (principal / additionnels, même structure) : chevron = changer de groupe, ✈️ = fusion voyages de cette carte, ✕ pour un additionnel ; Total + Revenus / Dépenses / Voyages repliables (état commun `allSectionsOpen`). Revenus/Dépenses = `splitIncomeExpense` : chaque catégorie classée **entière** selon son **type déclaré** (`budgetCatTypeResolver` : forçage `categoryTypeOverride` > majorité des transactions Revenu/Dépense, égalité = Revenu ; sans transaction : "Salaire" = Revenu, sinon signe de la somme de ses ajustements) — jamais selon le signe du net ni montant par montant. Même résolveur pour l'ordre des catégories (`computeGroupBudget`), `compareOnlyCategories`, la vue mois par mois/export et le filtre Revenus/Dépenses des feuilles de section (`collectGroupTypeItemsDetailed` : transactions, ajouts et contreparties amorties filtrés par type de leur catégorie), pour que total de feuille = total de section.
@@ -148,16 +152,17 @@ Quatre boutons : Amortissement (début, lissage, catégories amorties, "Ne pas d
 - **Fiches de réglages re-rendues en place** : sauvegarder/restaurer `modal.scrollTop` (et tout conteneur défilant interne, ex. `#pbf-list`) autour de chaque `innerHTML`.
 
 ### 6.4 Évolution
-Vue (`evolution.view`) : Groupe / Catégorie / Personne / Compte ; base (`evolution.monthBasis`) : mois réel / transformé ; mode Normal/Cumulé (`evolution.cumulative`, local).
+Vue (`evolution.view`) : Groupe / Catégorie / Personne / Compte ; base (`evolution.monthBasis`, valeurs `reel`/`transformee`) : "Mois réel" / "Mois calculé" (`AGG.txnMonthWeights`, mois voyage forcé compris, §2.4) ; mode Normal/Cumulé (`evolution.cumulative`, local). Pastille ⬇ Excel (`U.exportTableExcel`, §8).
 - `AGG.buildEvolutionIndex(dimension, monthBasis)` → `{sections:[{key,label,items:[{key,label,values: Map("YYYY-MM"→montant)}]}]}`, tri par montant (vue Groupe : chronologique).
 - Compte : seule dimension incluant les virements (−source / +cible) ; le Total général les neutralise.
 - Cumulé : `itemCumulativeYearValue`/`…MonthValue` (comparaison lexicographique des clés) ; la colonne Total reste la somme brute.
 - Tableau `<table class="evo-table">` : Libellé + Total figés (`position:sticky`, largeurs px identiques, `box-sizing:border-box` obligatoire, `left` de la 2ᵉ colonne = largeur exacte de la 1ʳᵉ) — jamais de grille CSS (le sticky y échoue silencieusement). Colonnes par année, clic → 12 mois. `U.enableDragScroll` (seuil clic/glissé).
+- Cellules : **`U.valCellHtml(v, {total, cls, attrs})`** (commun Évolution/Récurrent/Revenus ; porte `data-v` = valeur brute pour l'export) ; en-têtes de mois avec `data-xl` (libellé Excel non ambigu).
 - Clic montant → `openEvolutionTxnSheet` (`txnMatchesDimTarget` + `txnMatchesPeriod`) ; ligne Total générale cliquable (`data-global`).
 - Fusions de sections (`evolution.merges[dimension] = [{name, members}]`) : créées uniquement via JSON/synchro, supprimables en chip ; `__merged:true`.
 
 ### 6.5 Récurrent
-Transactions à `transform.mode !== "same"`, par catégorie. `AGG.buildRecurringIndex(periodFrom, periodTo, groupFilter?)` : items = `U.baseRemarque(remarque)` (alpha), sections par montant absolu. `AA-MM` → colonne du mois ; `AAAA` → colonne spéciale après décembre (`item.yearValues`, `AGG.recurringColumns`). Seul Libellé est figé. Période (`recurrent.periodFrom/To`, local, défaut = tout via `ensureRecurrentPeriod`) sur le mois calculé. `recurrent.groupsExpanded`. Clic → `openRecurringTxnSheet` (`txnMatchesRecurringTarget` : mois / année spéciale / total).
+Transactions à `transform.mode !== "same"`, par catégorie. `AGG.buildRecurringIndex(periodFrom, periodTo, groupFilter?)` : items = `U.baseRemarque(remarque)` (alpha), sections par montant absolu. `AA-MM` → colonne du mois ; `AAAA` → colonne spéciale après décembre (`item.yearValues`, `AGG.recurringColumns`). Seul Libellé est figé. Période (`recurrent.periodFrom/To`, local, défaut = tout via `ensureRecurrentPeriod` → `AGG.addRecurringBounds(U.ymBounds())`) sur le mois calculé ; pastille `U.periodPillHtml`/`U.wirePeriodPill` (partagée avec Revenus). Pastille ⬇ Excel (`U.exportTableExcel`). `recurrent.groupsExpanded`. Clic → `openRecurringTxnSheet` (`txnMatchesRecurringTarget` : mois / année spéciale / total).
 
 ### 6.6 Santé
 Données, filtres et listes propres ; même présentation que Transactions.
@@ -171,11 +176,11 @@ santeItems[]: { id, dateSoin, beneficiaire, devise, montantEur, montantDevise,
 - `computeMaPart` = `montantEur × partMoi / 100` arrondi **au centime inférieur** (`Math.floor`).
 - `termine` : pilule en tête de fiche, carte grisée, filtre + regroupement dédiés.
 - Listes personnalisables `Store.settings.sante.lists` (`beneficiaires, devises, medecins, prestations, statuts, mutuelles`), ajout à la volée (`PICKER.openPicker({allowNew:true})`). Groupe = hiérarchie des Transactions. Choisir un Statut horodate `statutDate`.
-- Filtres `__SF_SANTE_FILTERS` (sheet page unique, persistés `Store.settings.santeFilters`) ; comptages du filtre Groupe = ceux des transactions.
+- Filtres `__SF_SANTE_FILTERS` (sheet page unique, persistés `Store.settings.santeFilters`) ; comptages du filtre Groupe = ceux des transactions ; correspondance Groupe = `AGG.groupFilterMatches`. Pastille ⬇ Excel = soins filtrés (`exportSanteExcel(filtered)` + feuille Infos, `santeFilterSummary`).
 - Affichage (`SANTE_GROUPBY_LABEL`) : Mois, Bénéficiaire, Statut, Groupe, Médecin, Terminé ; toujours déplié, pas de pagination ; totaux `computeSanteTotals`.
 - Montant affiché (`SANTE_AMOUNT_LABEL`, `Store.settings.sante.amountMode`, donc inclus dans `santeSettings` : sauvegarde JSON, synchro Drive, import via `importSanteSettings`) : Dépense / Remboursé / Net (`santeNet` = dépense − remboursements, non borné, peut être négatif) ; s'applique aux lignes, totaux de groupe et total principal (`santeAmountOf`) ; la pilule indique « Regroupement · Montant ».
 - Fiche `renderSanteDetail` (réutilise `modal-detail`) : sous le titre, bandeau non modifiable Dépense / Remboursé / Net (`#sd-amounts`) ; `openReimbEditor`, `openPartMoiEditor` (0/50/100 % + saisie).
-- Réglages `__SF_SANTE_SETTINGS` : listes + export (`exportSanteExcel`, feuille "Santé", `buildSanteExportRows` partagé avec l'export principal) / import (`rowToSanteItem`, aussi utilisé pour détecter une feuille "Santé" dans le flux principal ; réconciliation silencieuse §7.1 bis avant calcul d'id).
+- Réglages `__SF_SANTE_SETTINGS` : listes + export de tous les soins (`exportSanteExcel()`, feuille "Santé" = `santeSheetSpec(items)` partagé avec l'export filtré et l'export principal) / import (`rowToSanteItem`, aussi utilisé pour détecter une feuille "Santé" dans le flux principal ; réconciliation silencieuse §7.1 bis avant calcul d'id).
 - Stockage IndexedDB `sante_items` (repli `sf_sante_items_v1`). Toujours dans le JSON et la synchro Drive (remplacement complet).
 
 ### 6.7 Revenus
@@ -190,7 +195,8 @@ Store.settings.revenus = { periodFrom, periodTo, groupFilter: [], groupsExpanded
 - Miroir : `moi.transferOut` ↔ `conjoint.transferIn` (et inversement), même `id`, **signe inversé** (`revSyncTransferLineToMirror`) ; suppression des deux (`revRemoveTransferLineAndMirror`).
 - Colonnes : années de toute la période (`revYearsList`), zoom mois, colonne lump pour `AAAA`. Cellules éditables manuel/salaire uniquement (`openRevValueEditor`, `openRevYearEditor` 12 mois), miroir répercuté.
 - Repliage : `revCollapsedPersons`, `revCollapsedSections` (non persistés), `tr.hidden`.
-- Filtres : période (`ensureRevenusPeriod`) ; Groupe (`openRevFilterSheet`, composant hiérarchique partagé), n'affecte que les lignes récurrentes (teste `groupeBase` et `getGroupeDisplay`).
+- Filtres : période (`ensureRevenusPeriod` : mois récurrents + montants manuels de toutes les lignes, transferts compris — clé `AAAA` ancrée sur décembre via `U.ymBounds` — + salaires "Ma femme") ; Groupe (`openRevFilterSheet`, composant hiérarchique partagé), n'affecte que les lignes récurrentes (`AGG.groupFilterMatches`).
+- Pastille ⬇ Excel (`U.exportTableExcel`, niveaux Personne / Bloc / Sous-bloc via `data-xl-level` sur les lignes).
 - Gestion `openRevManager` ; ajout récurrent via `pickRecurringTransaction` ; transferts sans option salaire (`openAddTransferLineChoice`).
 - `__SF_REVENUS.buildParamsPayloadPart()`/`applyParamsImportPart(revenus, mode)`.
 
@@ -240,7 +246,16 @@ Un seul payload pour les trois portes : sauvegarde `.json`, synchro Drive, feuil
 ---
 
 ## 8. Export
-- **Excel** (`openExportExcelScopeChoice`) : cases Transactions / Paramètres / Santé (Santé si soins présents) → un classeur ; suffixe de nom selon la sélection. Construction par `buildExcelWorkbook(scope)` (sans téléchargement, partagé avec le miroir Drive) ; `exportExcel` télécharge. Dates en vraies cellules `dd/mm/yyyy` (`U.setDateColumnFormat`, `U.isoToDateObj`, `cellDates:true`). Mois des feuilles de paramètres en texte `AA-MM` (§7).
+**Socle commun (Utils)** — tout export Excel passe par :
+- `U.makeSheet(spec)` / `U.buildWorkbook(specs)` / `U.downloadWorkbook(wbOuSpecs, base)` ; spec = `{name, rows, dateCols?, textCols?, moneyCols?, widths?}` ; fichier `<base>_AAAA-MM-JJ.xlsx`, message "Export Excel généré", contrôle SheetJS inclus.
+- `U.infoSheetSpec([[clé, valeur]])` : feuille "Infos" (en-tête Paramètre/Valeur, "Exporté le" ajouté).
+- `U.TXN_XLSX_HEADER` / `U.txnXlsxRow(t)` : colonnes Transactions = colonnes d'import (§1.1).
+- `U.exportTableExcel(table, {fileBase, sheetName, levelNames, info})` : tableau Évolution/Récurrent/Revenus **tel qu'affiché** (colonnes de l'écran, lignes repliées comprises) → colonnes Ligne (Total/Sous-total/Détail) · niveaux · Libellé · valeurs (`data-v`).
+
+**Points d'export** (pastille ⬇ Excel `U.exportPillHtml`, ou bouton rond dans le Budget) :
+- **Transactions filtrées** (`exportFilteredTransactions`) : ordre affiché ; colonnes d'import + "Mois calculé" (`AA-MM`) + "Regroupement : …" ; Infos = filtres actifs (`getActiveChips`), regroupement, nombre, revenus/dépenses/solde.
+- **Santé filtrée**, **Évolution**, **Récurrent**, **Revenus** : cf. §6.
+- **Excel** (`openExportExcelScopeChoice`) : cases Transactions / Paramètres / Santé (Santé si soins présents) → un classeur ; suffixe de nom selon la sélection. Construction par `buildExcelWorkbook(scope)` (liste de specs → `U.buildWorkbook`, sans téléchargement, partagé avec le miroir Drive) ; `exportExcel` télécharge. Dates en vraies cellules `dd/mm/yyyy` (`U.setDateColumnFormat`, `U.isoToDateObj`, `cellDates:true`). Mois des feuilles de paramètres en texte `AA-MM` (§7).
 - **Budget — fiche de détail** (`exportBudgetKindItems`) : lignes affichées (filtre de badge respecté), feuille "Détail" : Date · Type · Montant (montant retenu sur la période : prorata d'amortissement, yearsplit, ×2 Couple) · Montant source (transaction / ajustement d'origine ; contrepartie amortie = −montant) · Catégorie · Personne · Compte · Compte cible · Groupe · Remarque · Nature (Réel / Ajout / Amortissement). Ajustements : date = 1er du mois, Type selon le signe.
 - **Budget — budget affiché** (`exportDisplayedBudget`, modèle `lastBudgetExport` construit par `renderBudget` + `exportRows` de `groupCardHtml` / `buildBudgetMonthlyTableHtml`) : feuille "Budget" = Groupe · Section · Libellé + colonnes de la présentation active (Montant ou Moyenne mensuelle / Réel+ajout·Amorti·Total ou Brut·Ajout·Total via `bgDetailCols` / Résultat·Comparé·Variation / Total + un mois par colonne), mêmes lignes que l'écran, sections repliées comprises ; feuille "Infos" (période, mode, vue, affichage, présentation, comparaison, comptes exclus, date).
 - **JSON** (`exportBackup`) : Transactions+Paramètres / Transactions / Paramètres ; soins Santé toujours inclus.
@@ -273,7 +288,9 @@ Relais **Google Apps Script** déployé par l'utilisateur (`google-apps-script.g
 ---
 
 ## 11. Interface (One UI)
-Palette bleue, cartes arrondies, thème clair/sombre auto ou forcé. Version affichée sous le titre (`APP_VERSION` sans `v `). Données d'exemple depuis les écrans vides. Réinitialisation complète dans le Menu ☰ (efface aussi les soins).
+Palette bleue, cartes arrondies, thème clair/sombre auto ou forcé.
+- **Bureau (≥ 1024 px, CSS seul)** : barre de navigation latérale (232 px, Revenus/Santé affichés directement via `.nav-desktop-only`, bouton ⋯ masqué) ; contenu élargi (≤ 1360 px) ; fenêtres centrées (`.sheet` 640 px, `.sheet-large` 780 px) ; grilles `.acc-grid` (Comptes), `.card-grid` (Transactions, Santé), `.bg-cards-grid` (cartes Budget, **seulement hors comparaison/vue détail** pour garder l'alignement des colonnes et l'en-tête figé) ; barres de réglages en ligne (`.bg-controls`, `.evo-controls`) ; tableaux à colonnes élargies (libellé 240 px, `left` de la colonne Total ajusté) et cadre ajusté au tableau. Téléphone inchangé.
+- Composants partagés : `U.toolBtnHtml` (`.tool-btn`, `.on`), `U.exportPillHtml`/`U.expandPillHtml` (`.txn-view-pill`), `U.periodPillHtml` (`.period-pill`), `U.emptyStateHtml`/`U.wireEmptyState`, `.icon-btn:disabled` (opacité gérée en CSS). Version affichée sous le titre (`APP_VERSION` sans `v `). Données d'exemple depuis les écrans vides. Réinitialisation complète dans le Menu ☰ (efface aussi les soins).
 - `.chev-rot`, `.pill-toggle`/`.pill-toggle-wrap`, `.txn-tap-row` (ligne tactile réutilisable).
 - `position:sticky` échoue silencieusement dans une grille CSS ou une `.card` → utiliser `<table>` pour les colonnes figées ; un en-tête sticky doit être enfant direct du conteneur à couvrir.
 - `.evo-table tr.hidden{display:none}` pour les lignes repliables ; `.evo-col-label` en `white-space:normal`.
@@ -284,7 +301,7 @@ Palette bleue, cartes arrondies, thème clair/sombre auto ou forcé. Version aff
 
 | Module | Expose | Contenu clé |
 |---|---|---|
-| Utils | `__SF_UTILS` | formatage/dates, icônes, `baseGroupe`, `baseRemarque`, `computeTransform`, `enableDragScroll`, décimales / 0€, `capitalize`/`fmtMonthYearCap`, `fmtWholeSigned`/`signClass`, `isoToDateObj`/`setDateColumnFormat`, `hierarchyCheckListHtml`/`wireHierarchyCheckList`, `alignToCanon`/`transactionFieldCanon`/`valueListCanon`, `xlsxAvailable`/`XLSX_MISSING_MSG` |
+| Utils | `__SF_UTILS` | clés de mois (`ymKey`, `ymOf`, `nowYM`, `ymRange`, `ymAdd`, `ymBounds`), libellés de type (`TYPE_LABEL_FR` singulier, `TYPE_LABELS_FR` pluriel), socle d'export (§8), composants (§11), `copyTextToClipboard`, `round2`/`slugify`/`htmlToText`, formatage/dates, icônes, `baseGroupe`, `baseRemarque`, `computeTransform`, `enableDragScroll`, décimales / 0€, `capitalize`/`fmtMonthYearCap`, `fmtWholeSigned`/`signClass`, `isoToDateObj`/`setDateColumnFormat`, `hierarchyCheckListHtml`/`wireHierarchyCheckList`, `alignToCanon`/`transactionFieldCanon`/`valueListCanon`, `xlsxAvailable`/`XLSX_MISSING_MSG` |
 | Store + Import/Parsing | `__SF_STORE`, `__SF_DATA` | persistance, `normalizeSettings`, `parseFile`, `importTxns`, `rowToTxn`, `buildTxnId`, `generateDemoData`, `buildReconciliation`, `parseParametresSheet` |
 | Filtres + Agrégations | `__SF_FILTERS`, `__SF_AGG` | filtres ; résolution groupe/personne/compte ; `getCalcMonthYM` ; hiérarchies (`groupeHierarchyChrono`/`Full`, `personneHierarchy`) ; dates de groupe ; `labelResolvesToSuperGroupe` ; moteurs Évolution et Récurrent |
 | Contrôleur | `__SF_APP` | shell, onglets (`MORE_TABS`), thème, état partagé, `openOverlay`/`closeOverlay`, `confirmAction`, `refreshCurrentTab`, `showToast` |
@@ -301,7 +318,8 @@ Palette bleue, cartes arrondies, thème clair/sombre auto ou forcé. Version aff
 - Nouvelle dimension Évolution : `buildEvolutionIndex` **et** `txnMatchesDimTarget`, cohérents.
 - Picker : `renderPickerList` + `opts.hierarchy = {sections, flat, preSorted?, selectableHeaders?, expandedByDefault?, kindFn?}`.
 - Nouvel onglet secondaire : `MORE_TABS`/`MORE_TAB_KEYS`, `view-*`, `showFloat`, `refreshCurrentTab` et dispatch des boutons (Santé = modèle).
-- Toujours réutiliser les helpers partagés (formateurs, liste cochable hiérarchique, `openBudgetKindSheet`, `Store._persistJson`, `driveCall`/`runSyncOp`) plutôt que d'en recopier une variante.
+- Toujours réutiliser les helpers partagés (clés de mois `U.ym*`, socle d'export `U.makeSheet`/`downloadWorkbook`/`exportTableExcel`, `U.valCellHtml`, `AGG.txnMonthWeights`, `AGG.groupFilterMatches`, formateurs, liste cochable hiérarchique, `openBudgetKindSheet`, `Store._persistJson`, `driveCall`/`runSyncOp`) plutôt que d'en recopier une variante.
+- Nouveau tableau exportable : cellules via `U.valCellHtml`, `data-xl` sur les en-têtes ambigus, `data-xl-level` si plus d'un niveau de section, puis `U.exportTableExcel`.
 
 ---
 
