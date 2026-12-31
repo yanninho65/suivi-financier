@@ -543,7 +543,7 @@ details.card[open] summary::after{transform:rotate(45deg);}
 <script>
 /* Numéro de version : date/heure de production de ce fichier, au format "v AAAA.MM.JJ.HH.MM".
    À mettre à jour à chaque livraison du fichier (affiché sous le titre, cf. buildShell). */
-const APP_VERSION = "v 2026.12.31.11.32";
+const APP_VERSION = "v 2026.12.31.11.34";
 /* ============================================================
    SUIVI FINANCIER — logique application
    ============================================================ */
@@ -4630,7 +4630,7 @@ function budgetDataMonthBounds(){
     b.add(U.ymOf(t.date));
   });
   Object.keys(Store.settings.budget.salaryEntries||{}).forEach(b.add);
-  (Store.settings.budget.adjustments||[]).forEach(a=>b.add(a.month));
+  (Store.settings.budget.adjustments||[]).forEach(a=>b.add(adjustmentMonth(a)));
   const nowKey = U.nowYM();
   return {min: b.min===null ? nowKey : b.min, max: (b.max===null || nowKey>b.max) ? nowKey : b.max};
 }
@@ -4722,6 +4722,14 @@ function adjustmentGroupMatches(adjGroupe, selectedName){
   return AGG.labelResolvesToSuperGroupe(adjGroupe, selectedName);
 }
 
+/* Mois ("YYYY-MM") sur lequel compte un ajustement — source unique pour tous les calculs et feuilles du
+   Budget : mois voyage forcé du groupe en priorité (groupe de type Voyage, fusionné ou non, comme
+   voyageTxnMonths pour les transactions), sinon le mois saisi. adj.month n'est jamais modifié : si le mois
+   forcé du voyage change ou est retiré, l'ajustement suit. */
+function adjustmentMonth(adj){
+  const forced = adj.groupe && AGG.getGroupKind(adj.groupe)==="voyage" ? AGG.getGroupVoyageMonth(adj.groupe) : null;
+  return forced || adj.month || "";
+}
 /* Ligne du Budget qui reçoit l'entrée immédiate d'un ajustement, pour un groupe de budget donné — source
    unique pour computeGroupBudget et toutes les feuilles de détail :
    - ajustement saisi sur un groupe VOYAGE (non fusionné dans les catégories pour ce groupe de budget) →
@@ -4935,7 +4943,7 @@ function computeGroupBudget(superGroupeName, months, opts){
       const amt = adjustmentScopedAmount(adj);
       if(!amt) return;
       const target = adjustmentBudgetTarget(adj, superGroupeName);
-      if(monthSet.has(adj.month)){
+      if(monthSet.has(adjustmentMonth(adj))){
         let o;
         if(target.cat){
           o = ensureCat(target.cat);
@@ -5689,11 +5697,11 @@ function adjustmentsInPeriod(){
   // Un ajustement amorti ("Amortir ce montant sur toute la période") reste actif sur toute la période
   // d'amortissement, pas seulement sur son mois d'origine : on le montre donc en plus de ceux dont le
   // mois d'origine tombe dans la période affichée.
-  return (cfg.adjustments||[]).map((a,i)=>Object.assign({__idx:i}, a)).filter(a=>monthSet.has(a.month) || a.amorti);
+  return (cfg.adjustments||[]).map((a,i)=>Object.assign({__idx:i}, a)).filter(a=>monthSet.has(adjustmentMonth(a)) || a.amorti);
 }
 
 function openAdjustmentsListSheet(){
-  const items = adjustmentsInPeriod().sort((a,b)=> (b.month||"").localeCompare(a.month||""));
+  const items = adjustmentsInPeriod().sort((a,b)=> adjustmentMonth(b).localeCompare(adjustmentMonth(a)));
   const modal = document.getElementById("modal-detail");
   modal.innerHTML = `
     <div class="u-row-between-sm">
@@ -5706,7 +5714,7 @@ function openAdjustmentsListSheet(){
         <div class="detail-row bg-adjlist-row" data-idx="${a.__idx}" style="align-items:center;cursor:pointer;">
           <span class="u-col-shrink">
             <span style="font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:underline;text-decoration-color:var(--divider);">${U.escHtml(a.remarque||"Ajustement")}</span>
-            <span style="font-size:11px;color:var(--text-sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${U.escHtml(a.groupe||"")}${a.categorie?" · "+U.escHtml(a.categorie):""} · ${U.escHtml(a.month||"")}${a.amorti?" · amorti":""} · saisi ${a.montantScope==="both"?"Les deux":(a.montantScope==="couple"?"Couple":"Perso")}${a.montantViewOnly&&a.montantScope!=="both"?" (uniquement cette vue)":""}</span>
+            <span style="font-size:11px;color:var(--text-sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${U.escHtml(a.groupe||"")}${a.categorie?" · "+U.escHtml(a.categorie):""} · ${U.escHtml(adjustmentMonth(a))}${a.amorti?" · amorti":""} · saisi ${a.montantScope==="both"?"Les deux":(a.montantScope==="couple"?"Couple":"Perso")}${a.montantViewOnly&&a.montantScope!=="both"?" (uniquement cette vue)":""}</span>
           </span>
           <span style="font-weight:700;font-size:13.5px;flex:0 0 auto;color:${adjustmentScopedAmount(a)<0?'var(--expense)':'var(--income)'}">${bgFmtMoneySigned(adjustmentScopedAmount(a))}</span>
         </div>
@@ -5744,6 +5752,7 @@ function openAdjustmentForm(adj, prefill){
       <input type="month" class="search-mini" id="adjf-month" value="${U.escHtml(data.month||'')}">
       ${PICKER.fieldPickerBtnHtml("adjf-groupe-btn", "Groupe", selectedGroupe)}
     </div>
+    <div id="adjf-voymonth-note" style="display:none;font-size:11px;color:var(--text-sub);margin-bottom:10px;line-height:1.4;"></div>
     <select id="adjf-cat" class="search-mini" style="margin-bottom:10px;">
       <option value="">— Catégorie (vide = ajustement global au groupe) —</option>
       ${cats.map(c=>`<option value="${U.escHtml(c)}" ${data.categorie===c?'selected':''}>${U.escHtml(c)}</option>`).join("")}
@@ -5779,6 +5788,14 @@ function openAdjustmentForm(adj, prefill){
     </div>
   `;
   document.getElementById("adjf-close").onclick = ()=>APP.closeOverlay("overlay-detail");
+  // Groupe voyage avec mois forcé : signaler que l'ajustement compte sur ce mois, pas sur le mois saisi.
+  function updateVoyMonthNote(){
+    const note = document.getElementById("adjf-voymonth-note");
+    const m = adjustmentMonth({groupe:selectedGroupe, month:""});
+    note.style.display = m ? "" : "none";
+    if(m){ const [y,mm] = m.split("-").map(Number); note.textContent = "Compté sur le mois du voyage : "+U.fmtMonthYearCap(y, mm-1)+"."; }
+  }
+  updateVoyMonthNote();
   document.getElementById("adjf-groupe-btn").onclick = ()=> PICKER.openPicker({
     title:"Groupe", hierarchy: adjustmentGroupHierarchy(), value: selectedGroupe,
     onSelect:(v)=>{
@@ -5786,6 +5803,7 @@ function openAdjustmentForm(adj, prefill){
       const lbl = document.getElementById("adjf-groupe-btn-label");
       lbl.textContent = selectedGroupe || "Groupe";
       lbl.style.color = selectedGroupe ? "" : "var(--text-faint)";
+      updateVoyMonthNote();
     }
   });
   document.getElementById("adjf-amorti-toggle").onclick = (e)=> e.currentTarget.classList.toggle("selected");
@@ -6891,12 +6909,12 @@ function openCategoryTxnSheet(superGroupeName, catKey, opts){
       if(adjustmentBudgetTarget(adj, superGroupeName).cat !== catKey) return;
       if(!isAmorti && adj.amorti) return;
       const amt = adjustmentScopedAmount(adj);
-      if(monthSet.has(adj.month)){
-        const [ay,am] = adj.month.split("-").map(Number);
+      if(monthSet.has(adjustmentMonth(adj))){
+        const [ay,am] = adjustmentMonth(adj).split("-").map(Number);
         items.push({kind:"ajout", date: new Date(ay, (am||1)-1, 1), txnId:null, adjIdx, remarque: adj.remarque||"Ajustement", displayAmount: amt});
       }
       if(adj.amorti && isAmorti && amt && windowN>0){
-        const [ay,am] = adj.month.split("-").map(Number);
+        const [ay,am] = adjustmentMonth(adj).split("-").map(Number);
         items.push({kind:"amorti", date: new Date(ay, (am||1)-1, 1), txnId:null, adjIdx, remarque: "Amortissement : "+(adj.remarque||"Ajustement"), displayAmount: -amt/periodMonths*windowN});
       }
     });
@@ -7031,12 +7049,12 @@ function openVoyageTxnSheet(superGroupeName, voyKey, opts){
         const amt = adjustmentScopedAmount(adj);
         // Entrée immédiate : seulement les ajustements sans voyage ; la contrepartie amortie d'un ajustement
         // de voyage est, elle, bien dans la ligne "Ajustements" (cf. adjustmentBudgetTarget).
-        if(target.voy==="__ajustement__" && monthSet.has(adj.month)){
-          const [ay,am] = adj.month.split("-").map(Number);
+        if(target.voy==="__ajustement__" && monthSet.has(adjustmentMonth(adj))){
+          const [ay,am] = adjustmentMonth(adj).split("-").map(Number);
           items.push({kind:"ajout", date: new Date(ay, (am||1)-1, 1), txnId:null, adjSrcIdx, remarque: adj.remarque||"Ajustement", displayAmount: amt});
         }
         if(adj.amorti && isAmorti && amt && windowN>0){
-          const [ay,am] = adj.month.split("-").map(Number);
+          const [ay,am] = adjustmentMonth(adj).split("-").map(Number);
           items.push({kind:"amorti", date: new Date(ay, (am||1)-1, 1), txnId:null, adjSrcIdx, remarque: "Amortissement : "+(adj.remarque||"Ajustement"), displayAmount: -amt/periodMonths*windowN});
         }
       });
@@ -7073,8 +7091,8 @@ function openVoyageTxnSheet(superGroupeName, voyKey, opts){
         if(adjustmentBudgetTarget(adj, superGroupeName).voy !== voyKey) return;
         if(!isAmortiV && adj.amorti) return;
         const amt = adjustmentScopedAmount(adj);
-        if(!amt || !monthSet.has(adj.month)) return;
-        const [ay,am] = adj.month.split("-").map(Number);
+        if(!amt || !monthSet.has(adjustmentMonth(adj))) return;
+        const [ay,am] = adjustmentMonth(adj).split("-").map(Number);
         items.push({kind:"ajout", date: new Date(ay, (am||1)-1, 1), txnId:null, adjIdx, remarque: (adj.remarque||"Ajustement")+(adj.categorie?" · "+adj.categorie:""), displayAmount: amt});
       });
     }
@@ -7186,16 +7204,16 @@ function collectGroupTypeItemsDetailed(superGroupeNames, typeFilter, months, bou
       const adjType = isVoyAdj ? null : typeOf(target.cat);
       const subLabel = target.cat || (target.voy==="__ajustement__" ? "Ajustements" : target.voy);
       const sub = multiName ? [subLabel, name].filter(Boolean).join(" · ") : subLabel;
-      if(monthSet.has(adj.month) && amt){
+      if(monthSet.has(adjustmentMonth(adj)) && amt){
         if(!typeFilter || typeFilter==="Voyage" || adjType===typeFilter){
-          const [ay,am] = adj.month.split("-").map(Number);
+          const [ay,am] = adjustmentMonth(adj).split("-").map(Number);
           items.push({kind:"ajout", date: new Date(ay,(am||1)-1,1), txnId:null, adjIdx, remarque: adj.remarque||"Ajustement", sub, displayAmount: amt});
         }
       }
       if(adj.amorti && amortiOk && amt && windowN>0){
         const oppAmount = -amt/periodMonths*windowN;
         if(!typeFilter || typeFilter==="Voyage" || adjType===typeFilter){
-          const [ay,am] = adj.month.split("-").map(Number);
+          const [ay,am] = adjustmentMonth(adj).split("-").map(Number);
           items.push({kind:"amorti", date: new Date(ay,(am||1)-1,1), txnId:null, adjIdx, remarque: "Amortissement : "+(adj.remarque||"Ajustement"), sub, displayAmount: oppAmount});
         }
       }
